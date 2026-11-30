@@ -1,3 +1,5 @@
+using AutoMapper;
+using AutoMapper.QueryableExtensions;
 using DosyaYonetimPortali.Helpers;
 using DosyaYonetimPortali.Models;
 using DosyaYonetimPortali.Repositories;
@@ -13,26 +15,22 @@ public class CategoriesController : AdminControllerBase
 {
     private readonly IUnitOfWork _uow;
     private readonly IActivityLogger _logger;
+    private readonly IMapper _mapper;
 
-    public CategoriesController(IUnitOfWork uow, IActivityLogger logger)
+    public CategoriesController(IUnitOfWork uow, IActivityLogger logger, IMapper mapper)
     {
         _uow = uow;
         _logger = logger;
+        _mapper = mapper;
     }
 
     public async Task<IActionResult> Index()
     {
+        // ProjectTo: eşleme SQL sorgusuna çevrilir, yalnızca gereken sütunlar çekilir
         var items = await _uow.Categories.Query()
             .AsNoTracking()
             .OrderBy(c => c.Name)
-            .Select(c => new CategoryListItemViewModel
-            {
-                Id = c.Id,
-                Name = c.Name,
-                Description = c.Description,
-                CreatedAt = c.CreatedAt,
-                FileCount = c.Files.Count()
-            })
+            .ProjectTo<CategoryListItemViewModel>(_mapper.ConfigurationProvider)
             .ToListAsync();
 
         return View(items);
@@ -73,7 +71,7 @@ public class CategoriesController : AdminControllerBase
         if (category is null)
             return NotFound();
 
-        return View(new CategoryFormViewModel { Id = category.Id, Name = category.Name, Description = category.Description });
+        return View(_mapper.Map<CategoryFormViewModel>(category));
     }
 
     [HttpPost, ValidateAntiForgeryToken]

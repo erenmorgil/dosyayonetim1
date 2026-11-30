@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Claims;
 using DosyaYonetimPortali.Data;
 using DosyaYonetimPortali.Helpers;
+using DosyaYonetimPortali.Mapping;
 using DosyaYonetimPortali.Repositories;
 using DosyaYonetimPortali.Services;
 using Microsoft.AspNetCore.Authentication;
@@ -25,6 +26,9 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 // Repository + Unit of Work: controller'lar yalnızca IUnitOfWork'e bağımlıdır.
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+// AutoMapper: Model → ViewModel kopyalama kuralları Mapping/MappingProfile.cs içindedir.
+builder.Services.AddAutoMapper(typeof(MappingProfile));
 
 // Uygulama servisleri
 builder.Services.AddHttpContextAccessor();
@@ -75,6 +79,10 @@ builder.Services
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
+
+// Geliştirmede eşlemesi unutulmuş bir alan varsa uygulama açılırken hata verir
+if (app.Environment.IsDevelopment())
+    app.Services.GetRequiredService<AutoMapper.IMapper>().ConfigurationProvider.AssertConfigurationIsValid();
 
 // ---------- Veritabanı: bekleyen migration'ları uygula + başlangıç verisini ekle ----------
 using (var scope = app.Services.CreateScope())

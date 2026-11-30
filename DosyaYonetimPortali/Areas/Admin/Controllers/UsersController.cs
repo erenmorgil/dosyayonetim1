@@ -1,3 +1,5 @@
+using AutoMapper;
+using AutoMapper.QueryableExtensions;
 using DosyaYonetimPortali.Helpers;
 using DosyaYonetimPortali.Models;
 using DosyaYonetimPortali.Repositories;
@@ -16,11 +18,13 @@ public class UsersController : AdminControllerBase
 
     private readonly IUnitOfWork _uow;
     private readonly IActivityLogger _logger;
+    private readonly IMapper _mapper;
 
-    public UsersController(IUnitOfWork uow, IActivityLogger logger)
+    public UsersController(IUnitOfWork uow, IActivityLogger logger, IMapper mapper)
     {
         _uow = uow;
         _logger = logger;
+        _mapper = mapper;
     }
 
     // ---------------- Liste (arama + filtre + sayfalama) ----------------
@@ -42,18 +46,7 @@ public class UsersController : AdminControllerBase
             query = query.Where(u => !u.IsActive);
 
         var result = await PagedResult<UserListItemViewModel>.CreateAsync(
-            query.OrderBy(u => u.FullName).Select(u => new UserListItemViewModel
-            {
-                Id = u.Id,
-                FullName = u.FullName,
-                Email = u.Email,
-                RoleName = u.Role.Name,
-                IsActive = u.IsActive,
-                CreatedAt = u.CreatedAt,
-                LastLoginAt = u.LastLoginAt,
-                FileCount = u.Files.Count(),
-                QuotaBytes = u.StorageQuotaBytes
-            }),
+            query.OrderBy(u => u.FullName).ProjectTo<UserListItemViewModel>(_mapper.ConfigurationProvider),
             page, PageSize);
 
         // Kullanılan alan (çöp kutusu dahil) sayfadaki tüm kullanıcılar için tek sorguda alınır
@@ -130,16 +123,9 @@ public class UsersController : AdminControllerBase
         if (user is null)
             return NotFound();
 
-        return View(new UserFormViewModel
-        {
-            Id = user.Id,
-            FullName = user.FullName,
-            Email = user.Email,
-            RoleId = user.RoleId,
-            IsActive = user.IsActive,
-            QuotaMb = (int)Math.Clamp(user.StorageQuotaBytes / (1024L * 1024L), 1, 1048576),
-            Roles = await RoleOptionsAsync(user.RoleId)
-        });
+        var model = _mapper.Map<UserFormViewModel>(user);
+        model.Roles = await RoleOptionsAsync(user.RoleId);
+        return View(model);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
