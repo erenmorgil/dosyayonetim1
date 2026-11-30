@@ -1,0 +1,151 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Genel bakış";
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Genel bakış</h1>
+        <p class="page-sub">Kullanıcı, dosya ve depolama durumu. Son yenileme: <span id="refreshedAt">sayfa açıldığında</span></p>
+    </div>
+    <button type="button" id="btnRefresh" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-arrow-clockwise"></i> Yenile
+    </button>
+</div>
+
+<section class="folder mb-4">
+    <h2 class="folder-tab">Sistem özeti</h2>
+    <div class="folder-body">
+        <div class="kpi-grid">
+            <div class="kpi">
+                <div class="kpi-label">Kullanıcılar</div>
+                <div class="kpi-value" id="statUsers">@Model.TotalUsers</div>
+                <div class="kpi-note"><span id="statActiveUsers">@Model.ActiveUsers</span> aktif hesap</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-label">Dosyalar</div>
+                <div class="kpi-value" id="statFiles">@Model.TotalFiles</div>
+                <div class="kpi-note"><span id="statCategories">@Model.TotalCategories</span> kategori tanımlı</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-label">Kullanılan depolama</div>
+                <div class="kpi-value" id="statSize">@FileSizeHelper.ToReadable(Model.TotalSizeBytes)</div>
+                <div class="kpi-note">çöp kutusu dahil, tüm kullanıcılar</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-label">Bugün yüklenen</div>
+                <div class="kpi-value" id="statToday">@Model.TodayUploads</div>
+                <div class="kpi-note">yeni dosya</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <section class="folder">
+            <h2 class="folder-tab">Son etkinlikler</h2>
+            <div class="folder-body">
+                @if (Model.RecentActivities.Count == 0)
+                {
+                    <p class="empty-state">Henüz etkinlik yok. Kullanıcılar giriş yaptıkça veya dosya işlemleri yaptıkça burada listelenir.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Zaman</th>
+                                    <th scope="col">Kullanıcı</th>
+                                    <th scope="col">İşlem</th>
+                                    <th scope="col">Ayrıntı</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.RecentActivities)
+                                {
+                                    <tr>
+                                        <td class="text-nowrap">@item.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                                        <td>@item.UserName</td>
+                                        <td><span class="chip @item.ActionCss">@item.ActionText</span></td>
+                                        <td class="text-body-secondary">@item.Details</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="pager justify-content-end">
+                        <a asp-controller="Logs" asp-action="Index">Tüm etkinlikleri gör</a>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+
+    <div class="col-xl-4">
+        <section class="folder">
+            <h2 class="folder-tab">Kategorilere göre depolama</h2>
+            <div class="folder-body">
+                @if (Model.CategoryStats.Count == 0)
+                {
+                    <p class="empty-state">Henüz kategori veya dosya yok.</p>
+                }
+                else
+                {
+                    <ul class="stat-list">
+                        @foreach (var c in Model.CategoryStats)
+                        {
+                            <li>
+                                <div class="d-flex justify-content-between gap-2">
+                                    <span>@c.Name</span>
+                                    <span class="text-body-secondary text-nowrap">@c.FileCount dosya, @FileSizeHelper.ToReadable(c.Bytes)</span>
+                                </div>
+                                <div class="usage"><div class="usage-bar" style="width: @(c.Percent)%"></div></div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            var statsUrl = '@Url.Action("Stats", "Dashboard", new { area = "Admin" })';
+
+            // AJAX: sayfayı yenilemeden istatistikleri sunucudan (JSON) alır ve kartları günceller.
+            function loadStats() {
+                var $btn = $('#btnRefresh');
+                $btn.prop('disabled', true).find('i').addClass('spin');
+
+                $.ajax({
+                    url: statsUrl,
+                    type: 'GET',
+                    dataType: 'json',
+                    cache: false
+                })
+                .done(function (data) {
+                    $('#statUsers').text(data.totalUsers);
+                    $('#statActiveUsers').text(data.activeUsers);
+                    $('#statFiles').text(data.totalFiles);
+                    $('#statCategories').text(data.totalCategories);
+                    $('#statSize').text(data.totalSize);
+                    $('#statToday').text(data.todayUploads);
+                    $('#refreshedAt').text(data.refreshedAt);
+                })
+                .fail(function () {
+                    $('#refreshedAt').text('güncellenemedi (oturumunuz sona ermiş olabilir)');
+                })
+                .always(function () {
+                    $btn.prop('disabled', false).find('i').removeClass('spin');
+                });
+            }
+
+            $('#btnRefresh').on('click', loadStats);
+            setInterval(loadStats, 30000);   // 30 saniyede bir kendiliğinden yenilenir
+        });
+    </script>
+}

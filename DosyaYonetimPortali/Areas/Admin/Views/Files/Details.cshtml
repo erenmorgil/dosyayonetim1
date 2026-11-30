@@ -1,0 +1,134 @@
+@model AdminFileDetailsViewModel
+@{
+    ViewData["Title"] = "Dosya ayrıntısı";
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title"><i class="bi @FileIconHelper.GetIcon(Model.ContentType)"></i> @Model.Name</h1>
+        <p class="page-sub">
+            @(Model.IsDeleted ? "Çöp kutusunda" : "Aktif"), @FileSizeHelper.ToReadable(Model.SizeBytes), @Model.OwnerName
+        </p>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-status="@(Model.IsDeleted ? "trash" : null)">Listeye dön</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <section class="folder">
+            <h2 class="folder-tab">Dosya bilgileri</h2>
+            <div class="folder-body">
+                <dl class="meta-list">
+                    <dt>Sahibi</dt>
+                    <dd>@Model.OwnerName (@Model.OwnerEmail)</dd>
+                    <dt>Kategori</dt>
+                    <dd>@(Model.CategoryName ?? "Kategorisiz")</dd>
+                    <dt>Klasör</dt>
+                    <dd>@(Model.FolderName ?? "Ana dizin")</dd>
+                    <dt>Boyut</dt>
+                    <dd>@FileSizeHelper.ToReadable(Model.SizeBytes) (@Model.SizeBytes.ToString("N0") bayt)</dd>
+                    <dt>Tür</dt>
+                    <dd>@Model.ContentType</dd>
+                    <dt>Diskteki ad</dt>
+                    <dd><code>@Model.StoredName</code></dd>
+                    <dt>Yüklenme</dt>
+                    <dd>@Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</dd>
+                    <dt>İndirme sayısı</dt>
+                    <dd>@Model.DownloadCount</dd>
+                    @if (!string.IsNullOrEmpty(Model.Description))
+                    {
+                        <dt>Açıklama</dt>
+                        <dd>@Model.Description</dd>
+                    }
+                    @if (Model.IsDeleted)
+                    {
+                        <dt>Silinme</dt>
+                        <dd>@(Model.DeletedAt?.ToLocalTime().ToString("dd.MM.yyyy HH:mm") ?? "-")</dd>
+                    }
+                </dl>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-lg-6">
+        <section class="folder mb-4">
+            <h2 class="folder-tab">İşlemler</h2>
+            <div class="folder-body p-4">
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    <a class="btn btn-primary btn-sm" asp-action="Download" asp-route-id="@Model.Id"><i class="bi bi-download"></i> İndir</a>
+
+                    @if (Model.IsDeleted)
+                    {
+                        <form asp-action="Restore" asp-route-id="@Model.Id" method="post">
+                            <button type="submit" class="btn btn-outline-primary btn-sm">Geri yükle</button>
+                        </form>
+                        <form asp-action="DeletePermanent" asp-route-id="@Model.Id" method="post"
+                              onsubmit="return confirm('Bu dosya kalıcı olarak silinsin mi? Bu işlem geri alınamaz.');">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Kalıcı sil</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form asp-action="Delete" asp-route-id="@Model.Id" method="post"
+                              onsubmit="return confirm('Bu dosya çöp kutusuna taşınsın mı?');">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Çöp kutusuna taşı</button>
+                        </form>
+                    }
+                </div>
+
+                <form asp-action="ChangeCategory" asp-route-id="@Model.Id" method="post" class="d-flex flex-wrap align-items-end gap-2">
+                    <div>
+                        <label class="form-label" for="categoryId">Kategori</label>
+                        <select id="categoryId" name="categoryId" class="form-select form-select-sm">
+                            <option value="">Kategorisiz</option>
+                            @foreach (var category in Model.Categories)
+                            {
+                                <option value="@category.Value" selected="@category.Selected">@category.Text</option>
+                            }
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-outline-primary btn-sm">Kategoriyi kaydet</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="folder">
+            <h2 class="folder-tab">Paylaşımlar</h2>
+            <div class="folder-body">
+                @if (Model.Shares.Count == 0)
+                {
+                    <p class="empty-state">Bu dosya kimseyle paylaşılmamış.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Üye</th>
+                                    <th scope="col">Yetki</th>
+                                    <th scope="col">Bitiş</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var share in Model.Shares)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold">@share.UserName</div>
+                                            <div class="small text-body-secondary">@share.Email</div>
+                                        </td>
+                                        <td>@share.AccessLevel.ToText()</td>
+                                        <td class="text-nowrap text-body-secondary">
+                                            @(share.ExpiresAt?.ToLocalTime().ToString("dd.MM.yyyy") ?? "Süresiz")
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+</div>

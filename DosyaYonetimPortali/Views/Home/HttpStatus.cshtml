@@ -1,0 +1,33 @@
+@{
+    var statusCode = ViewData["Code"] is int c ? c : 500;
+
+    var title = statusCode switch
+    {
+        404 => "Sayfa bulunamadı",
+        403 => "Erişim reddedildi",
+        _ => "Bir sorun oluştu"
+    };
+
+    var text = statusCode switch
+    {
+        404 => "Aradığınız sayfa taşınmış, silinmiş veya hiç var olmamış olabilir.",
+        403 => "Bu sayfayı görüntülemek için yetkiniz yok.",
+        _ => "İsteğiniz işlenirken beklenmeyen bir hata oluştu. Lütfen daha sonra yeniden deneyin."
+    };
+
+    ViewData["Title"] = title;
+}
+
+<div class="container auth-wrap">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <section class="folder">
+                <h1 class="folder-tab">@title (@statusCode)</h1>
+                <div class="folder-body p-4">
+                    <p>@text</p>
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Ana sayfaya dön</a>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>

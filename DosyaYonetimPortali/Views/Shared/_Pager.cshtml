@@ -1,0 +1,42 @@
+@using Microsoft.AspNetCore.WebUtilities
+@model IPaged
+@{
+    // Mevcut arama/filtre parametrelerini koruyup yalnızca "page" değerini değiştirir
+    string PageUrl(int target)
+    {
+        var values = Context.Request.Query
+            .Where(kv => !kv.Key.Equals("page", StringComparison.OrdinalIgnoreCase))
+            .ToDictionary(kv => kv.Key, kv => (string?)kv.Value.ToString());
+
+        values["page"] = target.ToString();
+        return QueryHelpers.AddQueryString(Context.Request.Path.Value ?? "/", values);
+    }
+
+    var first = Math.Max(1, Model.Page - 2);
+    var last = Math.Min(Model.TotalPages, Model.Page + 2);
+}
+
+@if (Model.TotalPages > 1)
+{
+    <nav class="pager" aria-label="Sayfalar">
+        <span class="pager-info">Toplam @Model.TotalCount kayıt</span>
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item @(Model.Page == 1 ? "disabled" : "")">
+                <a class="page-link" href="@PageUrl(Model.Page - 1)">Önceki</a>
+            </li>
+            @for (var p = first; p <= last; p++)
+            {
+                <li class="page-item @(p == Model.Page ? "active" : "")">
+                    <a class="page-link" href="@PageUrl(p)">@p</a>
+                </li>
+            }
+            <li class="page-item @(Model.Page == Model.TotalPages ? "disabled" : "")">
+                <a class="page-link" href="@PageUrl(Model.Page + 1)">Sonraki</a>
+            </li>
+        </ul>
+    </nav>
+}
+else if (Model.TotalCount > 0)
+{
+    <div class="pager"><span class="pager-info">Toplam @Model.TotalCount kayıt</span></div>
+}

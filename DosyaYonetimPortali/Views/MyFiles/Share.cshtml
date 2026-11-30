@@ -1,0 +1,126 @@
+@model ShareViewModel
+@{
+    ViewData["Title"] = "Dosyayı paylaş";
+}
+
+<div class="container page-wrap">
+    <div class="page-head">
+        <div>
+            <h1 class="page-title">Dosyayı paylaş</h1>
+            <p class="page-sub">
+                <i class="bi @FileIconHelper.GetIcon(Model.ContentType)"></i>
+                @Model.FileName (@FileSizeHelper.ToReadable(Model.SizeBytes))
+            </p>
+        </div>
+        <a class="btn btn-outline-secondary btn-sm" asp-action="Index">Dosyalarıma dön</a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <section class="folder">
+                <h2 class="folder-tab">Yeni paylaşım</h2>
+                <div class="folder-body p-4">
+                    <form asp-action="Share" asp-route-id="@Model.FileId" method="post">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="Email" class="form-label"></label>
+                            <input asp-for="Email" class="form-control" placeholder="uye@ornek.com" autocomplete="off" />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="AccessLevel" class="form-label"></label>
+                            <select asp-for="AccessLevel" asp-items="Html.GetEnumSelectList<AccessLevel>()" class="form-select"></select>
+                            <span asp-validation-for="AccessLevel" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label asp-for="ExpiresOn" class="form-label"></label>
+                            <input asp-for="ExpiresOn" class="form-control" />
+                            <div class="form-text">Boş bırakırsanız paylaşım süresiz olur.</div>
+                            <span asp-validation-for="ExpiresOn" class="text-danger small"></span>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">Paylaş</button>
+                    </form>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-lg-7">
+            <section class="folder">
+                <h2 class="folder-tab">Bu dosyaya erişimi olanlar</h2>
+                <div class="folder-body" id="shareList">
+                    @if (Model.Shares.Count == 0)
+                    {
+                        <p class="empty-state">Bu dosya henüz kimseyle paylaşılmadı.</p>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table align-middle" id="shareTable">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Üye</th>
+                                        <th scope="col">Yetki</th>
+                                        <th scope="col">Bitiş</th>
+                                        <th scope="col" class="text-end">İşlem</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var share in Model.Shares)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="fw-semibold">@share.UserName</div>
+                                                <div class="small text-body-secondary">@share.Email</div>
+                                            </td>
+                                            <td>@share.AccessLevel.ToText()</td>
+                                            <td class="text-nowrap text-body-secondary">
+                                                @(share.ExpiresAt?.ToLocalTime().ToString("dd.MM.yyyy") ?? "Süresiz")
+                                            </td>
+                                            <td class="text-end">
+                                                <button type="button" class="btn btn-sm btn-outline-danger js-remove-share"
+                                                        data-url="@Url.Action("RemoveShare", new { id = share.Id })">
+                                                    Kaldır
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // AJAX: paylaşımı sayfayı yenilemeden kaldırır
+        $(document).on('click', '.js-remove-share', function () {
+            var $btn = $(this);
+            if (!confirm('Bu üyenin dosyaya erişimi kaldırılsın mı?')) { return; }
+
+            $btn.prop('disabled', true);
+
+            App.post($btn.data('url'))
+                .done(function (res) {
+                    $btn.closest('tr').remove();
+                    App.toast(res.message, 'success');
+
+                    if ($('#shareTable tbody tr').length === 0) {
+                        $('#shareList').html('<p class="empty-state">Bu dosya henüz kimseyle paylaşılmadı.</p>');
+                    }
+                })
+                .fail(function (xhr) {
+                    App.toast(App.errorMessage(xhr), 'danger');
+                    $btn.prop('disabled', false);
+                });
+        });
+    </script>
+}

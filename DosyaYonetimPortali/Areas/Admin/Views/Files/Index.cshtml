@@ -1,0 +1,109 @@
+@model AdminFileListViewModel
+@{
+    ViewData["Title"] = "Dosyalar";
+    var trash = Model.Status == "trash";
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Dosyalar</h1>
+        <p class="page-sub">Tüm üyelerin dosyaları. Çöp kutusundaki dosyalar geri yüklenebilir veya kalıcı olarak silinebilir.</p>
+    </div>
+</div>
+
+<section class="folder">
+    <h2 class="folder-tab">@(trash ? "Çöp kutusu" : "Aktif dosyalar")</h2>
+    <div class="folder-body">
+        <form method="get" class="filter-bar">
+            <input type="search" name="q" value="@Model.Query" class="form-control form-control-sm"
+                   placeholder="Dosya adı veya sahibi ara" aria-label="Ara" />
+
+            <select name="categoryId" class="form-select form-select-sm" aria-label="Kategori">
+                <option value="">Tüm kategoriler</option>
+                @foreach (var category in Model.Categories)
+                {
+                    <option value="@category.Value" selected="@category.Selected">@category.Text</option>
+                }
+            </select>
+
+            <select name="status" class="form-select form-select-sm" aria-label="Durum">
+                <option value="">Aktif dosyalar</option>
+                <option value="trash" selected="@trash">Çöp kutusu</option>
+            </select>
+
+            <button type="submit" class="btn btn-outline-primary btn-sm">Filtrele</button>
+        </form>
+
+        @if (Model.Result.Items.Count == 0)
+        {
+            <p class="empty-state">Bu ölçütlere uyan dosya bulunamadı.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">Dosya</th>
+                            <th scope="col">Sahibi</th>
+                            <th scope="col">Kategori</th>
+                            <th scope="col">Boyut</th>
+                            <th scope="col">@(trash ? "Silinme" : "Yüklenme")</th>
+                            <th scope="col">İndirme</th>
+                            <th scope="col" class="text-end">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var f in Model.Result.Items)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="file-name">
+                                        <i class="bi @FileIconHelper.GetIcon(f.ContentType)"></i>
+                                        <a asp-action="Details" asp-route-id="@f.Id">@f.Name</a>
+                                    </div>
+                                </td>
+                                <td>@f.OwnerName</td>
+                                <td>
+                                    @if (f.CategoryName is not null)
+                                    {
+                                        <span class="chip">@f.CategoryName</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-body-secondary">-</span>
+                                    }
+                                </td>
+                                <td class="text-nowrap">@FileSizeHelper.ToReadable(f.SizeBytes)</td>
+                                <td class="text-nowrap text-body-secondary">
+                                    @((trash ? f.DeletedAt ?? f.CreatedAt : f.CreatedAt).ToLocalTime().ToString("dd.MM.yyyy HH:mm"))
+                                </td>
+                                <td>@f.DownloadCount</td>
+                                <td class="text-end text-nowrap">
+                                    <a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@f.Id">Ayrıntı</a>
+                                    <a class="btn btn-sm btn-outline-secondary" asp-action="Download" asp-route-id="@f.Id">İndir</a>
+
+                                    @if (f.IsDeleted)
+                                    {
+                                        <form asp-action="Restore" asp-route-id="@f.Id" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">Geri yükle</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form asp-action="Delete" asp-route-id="@f.Id" method="post" class="d-inline"
+                                              onsubmit="return confirm('Bu dosya çöp kutusuna taşınsın mı?');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <partial name="_Pager" model="Model.Result" />
+        }
+    </div>
+</section>

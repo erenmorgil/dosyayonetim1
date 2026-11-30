@@ -1,0 +1,30 @@
+@model CategoryFormViewModel
+@{
+    ViewData["Title"] = "Yeni kategori";
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Yeni kategori</h1>
+        <p class="page-sub">Yüklenen dosyalar bu kategorilere ayrılabilir.</p>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" asp-action="Index">Listeye dön</a>
+</div>
+
+<section class="folder form-panel">
+    <h2 class="folder-tab">Kategori bilgileri</h2>
+    <div class="folder-body p-4">
+        <form asp-action="Create" method="post">
+            <partial name="_Fields" model="Model" />
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">Kaydet</button>
+                <a class="btn btn-outline-secondary" asp-action="Index">Vazgeç</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

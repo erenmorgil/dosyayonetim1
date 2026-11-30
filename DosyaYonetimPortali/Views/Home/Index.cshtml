@@ -1,0 +1,74 @@
+@{
+    ViewData["Title"] = "Ana sayfa";
+}
+
+<section class="hero">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <h1>Dosyalarınızı düzenli tutun, doğru kişilerle paylaşın.</h1>
+                <p class="lead">Klasörler oluşturun, dosyalarınızı yükleyin ve kimin neye erişebildiğini kontrol edin.</p>
+
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <div class="d-flex flex-wrap gap-2">
+                        <a class="btn btn-primary btn-lg" asp-controller="MyFiles" asp-action="Index">Dosyalarım</a>
+                        <a class="btn btn-outline-primary btn-lg" asp-controller="SharedWithMe" asp-action="Index">Benimle paylaşılanlar</a>
+                        @if (User.IsInRole(RoleNames.Admin))
+                        {
+                            <a class="btn btn-outline-primary btn-lg" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Yönetim paneli</a>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="d-flex flex-wrap gap-2">
+                        <a class="btn btn-primary btn-lg" asp-controller="Account" asp-action="Register">Üye ol</a>
+                        <a class="btn btn-outline-primary btn-lg" asp-controller="Account" asp-action="Login">Giriş yap</a>
+                    </div>
+                }
+            </div>
+
+            <div class="col-lg-6">
+                @* Süs amaçlı örnek görünüm: ekran okuyuculardan gizlenir *@
+                <div class="folder" aria-hidden="true">
+                    <div class="folder-tab">Projelerim</div>
+                    <div class="folder-body">
+                        <ul class="file-list">
+                            <li><i class="bi bi-folder-fill"></i><span>Sözleşmeler</span><small>12 dosya</small></li>
+                            <li><i class="bi bi-file-earmark-pdf"></i><span>Kira-sozlesmesi.pdf</span><small>1,2 MB</small></li>
+                            <li><i class="bi bi-file-earmark-spreadsheet"></i><span>Butce-2026.xlsx</span><small>340 KB</small></li>
+                            <li><i class="bi bi-file-earmark-slides"></i><span>Sunum-final.pptx</span><small>8,4 MB</small></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container features">
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="feature">
+                <i class="bi bi-folder2"></i>
+                <h2>Klasörlerle düzen</h2>
+                <p>İç içe klasörler ve kategorilerle aradığınız dosyaya hızla ulaşın.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="feature">
+                <i class="bi bi-share"></i>
+                <h2>Kontrollü paylaşım</h2>
+                <p>Dosyayı yalnızca seçtiğiniz üyelerle, görüntüleme veya indirme izniyle paylaşın.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="feature">
+                <i class="bi bi-clipboard-data"></i>
+                <h2>Yönetici denetimi</h2>
+                <p>Kullanıcıları, depolama kullanımını ve etkinlik günlüğünü yönetim panelinden izleyin.</p>
+            </div>
+        </div>
+    </div>
+</section>

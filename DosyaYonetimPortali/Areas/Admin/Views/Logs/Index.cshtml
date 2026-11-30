@@ -1,0 +1,66 @@
+@model LogListViewModel
+@{
+    ViewData["Title"] = "Etkinlik günlüğü";
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Etkinlik günlüğü</h1>
+        <p class="page-sub">Kimin, ne zaman, hangi işlemi yaptığının kaydı. Kayıtlar değiştirilemez ve silinemez.</p>
+    </div>
+</div>
+
+<section class="folder">
+    <h2 class="folder-tab">Tüm etkinlikler</h2>
+    <div class="folder-body">
+        <form method="get" class="filter-bar">
+            <input type="search" name="q" value="@Model.Query" class="form-control form-control-sm"
+                   placeholder="Kullanıcı veya ayrıntı ara" aria-label="Ara" />
+
+            <select name="actionType" class="form-select form-select-sm" aria-label="İşlem türü">
+                <option value="">Tüm işlemler</option>
+                @foreach (var type in Model.ActionTypes)
+                {
+                    <option value="@type.Value" selected="@type.Selected">@type.Text</option>
+                }
+            </select>
+
+            <button type="submit" class="btn btn-outline-primary btn-sm">Filtrele</button>
+        </form>
+
+        @if (Model.Result.Items.Count == 0)
+        {
+            <p class="empty-state">Bu ölçütlere uyan kayıt bulunamadı.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">Zaman</th>
+                            <th scope="col">Kullanıcı</th>
+                            <th scope="col">İşlem</th>
+                            <th scope="col">Ayrıntı</th>
+                            <th scope="col">IP adresi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Result.Items)
+                        {
+                            <tr>
+                                <td class="text-nowrap">@item.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")</td>
+                                <td>@item.UserName</td>
+                                <td><span class="chip @item.ActionCss">@item.ActionText</span></td>
+                                <td class="text-body-secondary">@item.Details</td>
+                                <td class="text-nowrap text-body-secondary">@item.IpAddress</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <partial name="_Pager" model="Model.Result" />
+        }
+    </div>
+</section>

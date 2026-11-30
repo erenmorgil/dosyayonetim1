@@ -1,0 +1,125 @@
+@model UserListViewModel
+@{
+    ViewData["Title"] = "Kullanıcılar";
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Kullanıcılar</h1>
+        <p class="page-sub">Üyeleri arayın; rol, kota ve hesap durumlarını yönetin. Kullanıcılar silinmez, pasife alınır.</p>
+    </div>
+    <a class="btn btn-primary btn-sm" asp-action="Create"><i class="bi bi-person-plus"></i> Yeni kullanıcı</a>
+</div>
+
+<section class="folder">
+    <h2 class="folder-tab">Kullanıcı listesi</h2>
+    <div class="folder-body">
+        <form method="get" class="filter-bar">
+            <input type="search" name="q" value="@Model.Query" class="form-control form-control-sm"
+                   placeholder="Ad veya e-posta ara" aria-label="Ara" />
+
+            <select name="roleId" class="form-select form-select-sm" aria-label="Rol">
+                <option value="">Tüm roller</option>
+                @foreach (var role in Model.Roles)
+                {
+                    <option value="@role.Value" selected="@role.Selected">@role.Text</option>
+                }
+            </select>
+
+            <select name="status" class="form-select form-select-sm" aria-label="Durum">
+                <option value="">Tüm durumlar</option>
+                <option value="active" selected="@(Model.Status == "active")">Aktif</option>
+                <option value="passive" selected="@(Model.Status == "passive")">Pasif</option>
+            </select>
+
+            <button type="submit" class="btn btn-outline-primary btn-sm">Filtrele</button>
+        </form>
+
+        @if (Model.Result.Items.Count == 0)
+        {
+            <p class="empty-state">Bu ölçütlere uyan kullanıcı bulunamadı.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">Kullanıcı</th>
+                            <th scope="col">Rol</th>
+                            <th scope="col">Durum</th>
+                            <th scope="col">Dosya</th>
+                            <th scope="col">Kullanılan alan</th>
+                            <th scope="col">Son giriş</th>
+                            <th scope="col" class="text-end">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var u in Model.Result.Items)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">@u.FullName</div>
+                                    <div class="small text-body-secondary">@u.Email</div>
+                                </td>
+                                <td><span class="chip">@RoleNames.Display(u.RoleName)</span></td>
+                                <td>
+                                    <span class="chip js-status @(u.IsActive ? "chip-ok" : "chip-warn")">@(u.IsActive ? "Aktif" : "Pasif")</span>
+                                </td>
+                                <td class="text-nowrap">@u.FileCount</td>
+                                <td style="min-width: 11rem;">
+                                    <div class="usage" role="img" aria-label="Kota kullanımı yüzde @u.UsagePercent">
+                                        <div class="usage-bar" style="width: @(u.UsagePercent)%"></div>
+                                    </div>
+                                    <div class="small text-body-secondary">
+                                        @FileSizeHelper.ToReadable(u.UsedBytes) / @FileSizeHelper.ToReadable(u.QuotaBytes)
+                                    </div>
+                                </td>
+                                <td class="text-nowrap text-body-secondary">
+                                    @(u.LastLoginAt?.ToLocalTime().ToString("dd.MM.yyyy HH:mm") ?? "Hiç girmedi")
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@u.Id">Düzenle</a>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary js-toggle-active"
+                                            data-url="@Url.Action("ToggleActive", new { id = u.Id })">
+                                        @(u.IsActive ? "Pasife al" : "Aktifleştir")
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <partial name="_Pager" model="Model.Result" />
+        }
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        // AJAX: hesabı sayfayı yenilemeden aktif/pasif yapar (sunucu JSON döner)
+        $(document).on('click', '.js-toggle-active', function () {
+            var $btn = $(this);
+            var $row = $btn.closest('tr');
+            $btn.prop('disabled', true);
+
+            App.post($btn.data('url'))
+                .done(function (res) {
+                    $row.find('.js-status')
+                        .text(res.isActive ? 'Aktif' : 'Pasif')
+                        .toggleClass('chip-ok', res.isActive)
+                        .toggleClass('chip-warn', !res.isActive);
+
+                    $btn.text(res.isActive ? 'Pasife al' : 'Aktifleştir');
+                    App.toast(res.message, 'success');
+                })
+                .fail(function (xhr) {
+                    App.toast(App.errorMessage(xhr), 'danger');
+                })
+                .always(function () {
+                    $btn.prop('disabled', false);
+                });
+        });
+    </script>
+}

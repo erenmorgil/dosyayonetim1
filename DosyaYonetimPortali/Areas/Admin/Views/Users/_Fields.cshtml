@@ -1,0 +1,43 @@
+@model UserFormViewModel
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+
+<div class="row g-3">
+    <div class="col-12">
+        <label asp-for="FullName" class="form-label"></label>
+        <input asp-for="FullName" class="form-control" autocomplete="off" />
+        <span asp-validation-for="FullName" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" autocomplete="off" />
+        <span asp-validation-for="Email" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Password" class="form-label">@ViewData["PasswordLabel"]</label>
+        <input asp-for="Password" class="form-control" autocomplete="new-password" />
+        <div class="form-text">En az 8 karakter; en az bir harf ve bir rakam içermeli.</div>
+        <span asp-validation-for="Password" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="RoleId" class="form-label"></label>
+        <select asp-for="RoleId" asp-items="Model.Roles" class="form-select"></select>
+        <span asp-validation-for="RoleId" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="QuotaMb" class="form-label"></label>
+        <input asp-for="QuotaMb" class="form-control" type="number" min="1" />
+        <span asp-validation-for="QuotaMb" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12">
+        <div class="form-check form-switch">
+            <input asp-for="IsActive" class="form-check-input" />
+            <label asp-for="IsActive" class="form-check-label"></label>
+        </div>
+    </div>
+</div>

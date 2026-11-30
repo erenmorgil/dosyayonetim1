@@ -1,0 +1,66 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "Profilim";
+}
+
+<div class="container page-wrap">
+    <div class="page-head">
+        <div>
+            <h1 class="page-title">Profilim</h1>
+            <p class="page-sub">Hesap bilgilerinizi ve depolama durumunuzu görün.</p>
+        </div>
+        <a class="btn btn-outline-primary btn-sm" asp-action="ChangePassword">Şifre değiştir</a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <section class="folder">
+                <h2 class="folder-tab">Bilgilerim</h2>
+                <div class="folder-body p-4">
+                    <form asp-action="Profile" method="post">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="FullName" class="form-label"></label>
+                            <input asp-for="FullName" class="form-control" autocomplete="name" />
+                            <span asp-validation-for="FullName" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label" for="profileEmail">E-posta</label>
+                            <input id="profileEmail" class="form-control" value="@Model.Email" readonly />
+                            <div class="form-text">E-posta adresini yalnızca yönetici değiştirebilir.</div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">Kaydet</button>
+                    </form>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-lg-6">
+            <section class="folder">
+                <h2 class="folder-tab">Hesap özeti</h2>
+                <div class="folder-body">
+                    <dl class="meta-list">
+                        <dt>Rol</dt>
+                        <dd>@RoleNames.Display(Model.RoleName)</dd>
+                        <dt>Üyelik tarihi</dt>
+                        <dd>@Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy")</dd>
+                        <dt>Son giriş</dt>
+                        <dd>@(Model.LastLoginAt?.ToLocalTime().ToString("dd.MM.yyyy HH:mm") ?? "-")</dd>
+                        <dt>Depolama</dt>
+                        <dd>
+                            <div class="usage"><div class="usage-bar" style="width: @(Model.UsagePercent)%"></div></div>
+                            @FileSizeHelper.ToReadable(Model.UsedBytes) / @FileSizeHelper.ToReadable(Model.QuotaBytes)
+                        </dd>
+                    </dl>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

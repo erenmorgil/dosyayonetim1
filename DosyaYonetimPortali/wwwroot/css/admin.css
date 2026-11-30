@@ -1,0 +1,233 @@
+/* ==========================================================================
+   Yönetim paneli düzeni
+   Kenar menüde seçili sayfa, sayfa zeminiyle birleşen bir "dosya sekmesi" gibi görünür.
+   ========================================================================== */
+
+.admin-shell {
+    min-height: 100vh;
+}
+
+/* ---------- Kenar menü ---------- */
+.admin-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 1040;
+    display: flex;
+    flex-direction: column;
+    width: 15.5rem;
+    color: #c9d8d5;
+    background: var(--ink);
+    transform: translateX(-100%);        /* dar ekranda gizli, düğmeyle açılır */
+    transition: transform 0.2s ease;
+}
+
+.admin-sidebar.open {
+    transform: translateX(0);
+}
+
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 1.25rem 1.5rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #fff;
+    text-decoration: none;
+}
+
+.sidebar-brand i {
+    font-size: 1.35rem;
+    color: var(--tab);
+}
+
+.sidebar-nav {
+    flex: 1;
+    padding: 0.5rem 0 1.5rem 1rem;       /* sağ boşluk yok: seçili sekme içeriğe değer */
+    overflow-y: auto;
+}
+
+.sidebar-heading {
+    padding: 1.1rem 0.75rem 0.35rem;
+    font-size: 0.8125rem;
+    color: #8fa8a4;
+}
+
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin-top: 2px;
+    padding: 0.6rem 0.75rem 0.6rem 1rem;
+    color: #c9d8d5;
+    text-decoration: none;
+    border-radius: 0.6rem 0 0 0.6rem;
+}
+
+.sidebar-link:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.sidebar-link.active {
+    font-weight: 600;
+    color: var(--ink);
+    background: var(--paper);
+}
+
+.sidebar-link.active i {
+    color: var(--brand);
+}
+
+.sidebar-link.disabled {
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+.sidebar-link:focus-visible,
+.sidebar-brand:focus-visible {
+    outline: 2px solid var(--tab);
+    outline-offset: -2px;
+}
+
+.soon {
+    margin-left: auto;
+    font-size: 0.75rem;
+    color: #8fa8a4;
+}
+
+.sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1030;
+    visibility: hidden;
+    background: rgba(10, 24, 23, 0.55);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.sidebar-backdrop.show {
+    visibility: visible;
+    opacity: 1;
+}
+
+/* ---------- Ana alan ---------- */
+.admin-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 100vh;
+}
+
+.admin-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 1.25rem;
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+}
+
+.user-menu {
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid var(--line);
+}
+
+.dropdown-menu form {
+    margin: 0;
+}
+
+.admin-content {
+    flex: 1;
+    padding: 1.75rem 1.25rem 3rem;
+}
+
+@media (min-width: 992px) {
+    .admin-sidebar {
+        transform: none;
+        transition: none;
+    }
+
+    .admin-main {
+        margin-left: 15.5rem;
+    }
+
+    .admin-content {
+        padding: 2rem 2.25rem 3rem;
+    }
+
+    .sidebar-backdrop {
+        display: none;
+    }
+}
+
+/* ---------- Sayfa başlığı ---------- */
+.page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.page-title {
+    margin: 0 0 0.25rem;
+    font-size: 1.5rem;
+}
+
+.page-sub {
+    margin: 0;
+    color: var(--steel);
+}
+
+/* ---------- Özet sayıları: ince çizgilerle ayrılmış hücreler ---------- */
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1px;                            /* boşluk + zemin rengi = hücreler arası çizgi */
+    background: var(--line);
+}
+
+@media (min-width: 1200px) {
+    .kpi-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+.kpi {
+    padding: 1.25rem 1.5rem;
+    background: #fff;
+}
+
+.kpi-label {
+    font-size: 0.875rem;
+    color: var(--steel);
+}
+
+.kpi-value {
+    margin: 0.2rem 0;
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+}
+
+.kpi-note {
+    font-size: 0.8125rem;
+    color: var(--steel);
+}
+
+/* "Yenile" düğmesindeki simge dönerken */
+.spin {
+    display: inline-block;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}

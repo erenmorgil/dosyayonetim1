@@ -1,0 +1,72 @@
+@model List<TrashItemViewModel>
+@{
+    ViewData["Title"] = "Çöp kutusu";
+}
+
+<div class="container page-wrap">
+    <div class="page-head">
+        <div>
+            <h1 class="page-title">Çöp kutusu</h1>
+            <p class="page-sub">Silinen dosyalar burada bekler. Kalıcı olarak silinene kadar depolama kotanızı kullanmaya devam eder.</p>
+        </div>
+
+        @if (Model.Count > 0)
+        {
+            <form asp-action="EmptyTrash" method="post"
+                  onsubmit="return confirm('Çöp kutusundaki tüm dosyalar kalıcı olarak silinsin mi? Bu işlem geri alınamaz.');">
+                <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i> Çöp kutusunu boşalt</button>
+            </form>
+        }
+    </div>
+
+    <section class="folder">
+        <h2 class="folder-tab">Silinen dosyalar</h2>
+        <div class="folder-body">
+            @if (Model.Count == 0)
+            {
+                <p class="empty-state">Çöp kutusu boş.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th scope="col">Ad</th>
+                                <th scope="col">Boyut</th>
+                                <th scope="col">Silinme tarihi</th>
+                                <th scope="col" class="text-end">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="file-name">
+                                            <i class="bi @FileIconHelper.GetIcon(item.ContentType)"></i>
+                                            <span class="name">@item.Name</span>
+                                        </div>
+                                    </td>
+                                    <td class="text-nowrap">@FileSizeHelper.ToReadable(item.SizeBytes)</td>
+                                    <td class="text-nowrap text-body-secondary">
+                                        @(item.DeletedAt?.ToLocalTime().ToString("dd.MM.yyyy HH:mm") ?? "-")
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <form asp-action="Restore" asp-route-id="@item.Id" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">Geri yükle</button>
+                                        </form>
+                                        <form asp-action="DeletePermanent" asp-route-id="@item.Id" method="post" class="d-inline ms-1"
+                                              onsubmit="return confirm('Bu dosya kalıcı olarak silinsin mi? Bu işlem geri alınamaz.');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Kalıcı sil</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </section>
+</div>

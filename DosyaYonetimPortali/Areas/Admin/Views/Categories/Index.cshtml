@@ -1,0 +1,80 @@
+@model List<CategoryListItemViewModel>
+@{
+    ViewData["Title"] = "Kategoriler";
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Kategoriler</h1>
+        <p class="page-sub">Dosyaların sınıflandırıldığı kategoriler. Bağlı dosyası olan kategori silinemez.</p>
+    </div>
+    <a class="btn btn-primary btn-sm" asp-action="Create"><i class="bi bi-plus-lg"></i> Yeni kategori</a>
+</div>
+
+<section class="folder">
+    <h2 class="folder-tab">Kategori listesi</h2>
+    <div class="folder-body">
+        @if (Model.Count == 0)
+        {
+            <p class="empty-state">Henüz kategori yok. İlk kategoriyi ekleyerek başlayın.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle" id="categoryTable">
+                    <thead>
+                        <tr>
+                            <th scope="col">Ad</th>
+                            <th scope="col">Açıklama</th>
+                            <th scope="col">Dosya</th>
+                            <th scope="col">Eklenme</th>
+                            <th scope="col" class="text-end">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@c.Name</td>
+                                <td class="text-body-secondary">@c.Description</td>
+                                <td>@c.FileCount</td>
+                                <td class="text-nowrap text-body-secondary">@c.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy")</td>
+                                <td class="text-end text-nowrap">
+                                    <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@c.Id">Düzenle</a>
+                                    <button type="button" class="btn btn-sm btn-outline-danger js-delete-category"
+                                            data-url="@Url.Action("Delete", new { id = c.Id })" data-name="@c.Name">
+                                        Sil
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        // AJAX: kategoriyi sayfayı yenilemeden siler. Bağlı dosya varsa sunucu hata mesajı döndürür.
+        $(document).on('click', '.js-delete-category', function () {
+            var $btn = $(this);
+            if (!confirm('“' + $btn.attr('data-name') + '” kategorisi silinsin mi?')) { return; }
+
+            $btn.prop('disabled', true);
+
+            App.post($btn.data('url'))
+                .done(function (res) {
+                    $btn.closest('tr').remove();
+                    App.toast(res.message, 'success');
+
+                    if ($('#categoryTable tbody tr').length === 0) { window.location.reload(); }
+                })
+                .fail(function (xhr) {
+                    App.toast(App.errorMessage(xhr), 'danger');
+                    $btn.prop('disabled', false);
+                });
+        });
+    </script>
+}

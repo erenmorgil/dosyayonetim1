@@ -1,0 +1,318 @@
+@model MyFilesViewModel
+@{
+    ViewData["Title"] = "Dosyalarım";
+    var searching = !string.IsNullOrEmpty(Model.Search);
+    var panelTitle = searching ? "Arama sonuçları" : (Model.CurrentFolderName ?? "Ana dizin");
+}
+
+<div class="container page-wrap">
+    <div class="page-head">
+        <div>
+            <h1 class="page-title">Dosyalarım</h1>
+
+            @if (!searching)
+            {
+                <nav aria-label="Konum">
+                    <ol class="breadcrumb mb-0">
+                        @if (Model.Breadcrumb.Count == 0)
+                        {
+                            <li class="breadcrumb-item active" aria-current="page">Ana dizin</li>
+                        }
+                        else
+                        {
+                            <li class="breadcrumb-item"><a asp-action="Index">Ana dizin</a></li>
+                            for (var i = 0; i < Model.Breadcrumb.Count; i++)
+                            {
+                                var crumb = Model.Breadcrumb[i];
+                                if (i == Model.Breadcrumb.Count - 1)
+                                {
+                                    <li class="breadcrumb-item active" aria-current="page">@crumb.Name</li>
+                                }
+                                else
+                                {
+                                    <li class="breadcrumb-item"><a asp-action="Index" asp-route-folderId="@crumb.Id">@crumb.Name</a></li>
+                                }
+                            }
+                        }
+                    </ol>
+                </nav>
+            }
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newFolderModal">
+                <i class="bi bi-folder-plus"></i> Yeni klasör
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadModal">
+                <i class="bi bi-cloud-arrow-up"></i> Dosya yükle
+            </button>
+        </div>
+    </div>
+
+    <div class="storage-note">
+        <div class="usage" role="img" aria-label="Depolama kullanımı yüzde @Model.UsagePercent">
+            <div class="usage-bar" style="width: @(Model.UsagePercent)%"></div>
+        </div>
+        <span>@FileSizeHelper.ToReadable(Model.UsedBytes) / @FileSizeHelper.ToReadable(Model.QuotaBytes) kullanıldı (çöp kutusu dahil)</span>
+    </div>
+
+    <section class="folder">
+        <h2 class="folder-tab">@panelTitle</h2>
+        <div class="folder-body">
+            <form method="get" asp-action="Index" class="filter-bar">
+                <input type="search" name="q" value="@Model.Search" class="form-control form-control-sm"
+                       placeholder="Dosya veya klasör adı ara" aria-label="Ara" />
+                <button type="submit" class="btn btn-outline-primary btn-sm">Ara</button>
+                @if (searching)
+                {
+                    <a class="btn btn-link btn-sm" asp-action="Index">Aramayı temizle</a>
+                }
+            </form>
+
+            @if (Model.Folders.Count == 0 && Model.Files.Count == 0)
+            {
+                <p class="empty-state">
+                    @(searching ? "Aramanıza uyan bir sonuç bulunamadı." : "Bu klasör boş. Dosya yükleyerek veya yeni klasör oluşturarak başlayın.")
+                </p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th scope="col">Ad</th>
+                                <th scope="col">Kategori</th>
+                                <th scope="col">Boyut / içerik</th>
+                                <th scope="col">Tarih</th>
+                                <th scope="col" class="text-end">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var folder in Model.Folders)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="file-name">
+                                            <i class="bi bi-folder-fill"></i>
+                                            <a asp-action="Index" asp-route-folderId="@folder.Id">@folder.Name</a>
+                                        </div>
+                                    </td>
+                                    <td class="text-body-secondary">-</td>
+                                    <td class="text-body-secondary text-nowrap">@folder.FileCount dosya, @folder.SubFolderCount klasör</td>
+                                    <td class="text-body-secondary">-</td>
+                                    <td class="text-end text-nowrap">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal"
+                                                data-bs-target="#renameFolderModal" data-id="@folder.Id" data-name="@folder.Name"
+                                                title="Yeniden adlandır" aria-label="Yeniden adlandır">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <form asp-action="DeleteFolder" asp-route-id="@folder.Id" asp-route-folderId="@Model.CurrentFolderId"
+                                              method="post" class="d-inline"
+                                              onsubmit="return confirm('Bu klasör silinsin mi? (Yalnızca boş klasörler silinebilir.)');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Klasörü sil" aria-label="Klasörü sil">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+
+                            @foreach (var file in Model.Files)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="file-name">
+                                            <i class="bi @FileIconHelper.GetIcon(file.ContentType)"></i>
+                                            <span class="name" title="@file.Description">@file.Name</span>
+                                            @if (file.ShareCount > 0)
+                                            {
+                                                <span class="chip chip-info" title="@file.ShareCount kişiyle paylaşıldı"><i class="bi bi-people"></i> @file.ShareCount</span>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td>
+                                        @if (file.CategoryName is not null)
+                                        {
+                                            <span class="chip">@file.CategoryName</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-body-secondary">-</span>
+                                        }
+                                    </td>
+                                    <td class="text-nowrap">@FileSizeHelper.ToReadable(file.SizeBytes)</td>
+                                    <td class="text-nowrap text-body-secondary">@file.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy")</td>
+                                    <td class="text-end text-nowrap">
+                                        <div class="btn-group btn-group-sm" role="group" aria-label="Dosya işlemleri">
+                                            @if (file.CanPreview)
+                                            {
+                                                <a class="btn btn-outline-secondary" asp-action="Preview" asp-route-id="@file.Id"
+                                                   target="_blank" rel="noopener" title="Önizle" aria-label="Önizle">
+                                                    <i class="bi bi-eye"></i>
+                                                </a>
+                                            }
+                                            <a class="btn btn-outline-secondary" asp-action="Download" asp-route-id="@file.Id" title="İndir" aria-label="İndir">
+                                                <i class="bi bi-download"></i>
+                                            </a>
+                                            <a class="btn btn-outline-secondary" asp-action="Share" asp-route-id="@file.Id" title="Paylaş" aria-label="Paylaş">
+                                                <i class="bi bi-share"></i>
+                                            </a>
+                                            <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal"
+                                                    data-bs-target="#editFileModal" data-id="@file.Id" data-name="@file.Name"
+                                                    data-category="@file.CategoryId" data-description="@file.Description"
+                                                    title="Düzenle" aria-label="Düzenle">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                        </div>
+                                        <form asp-action="DeleteFile" asp-route-id="@file.Id" asp-route-folderId="@Model.CurrentFolderId"
+                                              method="post" class="d-inline ms-1"
+                                              onsubmit="return confirm('Bu dosya çöp kutusuna taşınsın mı?');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Çöp kutusuna taşı" aria-label="Çöp kutusuna taşı">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </section>
+</div>
+
+@* ---------------- Pencereler (modal) ---------------- *@
+
+<div class="modal fade" id="newFolderModal" tabindex="-1" aria-labelledby="newFolderModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" asp-action="CreateFolder" asp-route-folderId="@Model.CurrentFolderId" method="post">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="newFolderModalLabel">Yeni klasör</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label" for="newFolderName">Klasör adı</label>
+                <input id="newFolderName" name="name" class="form-control" maxlength="150" required />
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="submit" class="btn btn-primary">Oluştur</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="uploadModal" tabindex="-1" aria-labelledby="uploadModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" asp-action="Upload" asp-route-folderId="@Model.CurrentFolderId" method="post" enctype="multipart/form-data">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="uploadModalLabel">Dosya yükle</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label" for="uploadFiles">Dosyalar</label>
+                    <input id="uploadFiles" type="file" name="files" class="form-control" multiple required />
+                    <div class="form-text">
+                        Dosya başına en fazla @FileSizeHelper.ToReadable(Model.MaxFileSizeBytes). Çalıştırılabilir dosyalar (.exe, .bat vb.) yüklenemez.
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label" for="uploadCategory">Kategori</label>
+                    <select id="uploadCategory" name="categoryId" class="form-select">
+                        <option value="">Otomatik (dosya türüne göre)</option>
+                        @foreach (var category in Model.Categories)
+                        {
+                            <option value="@category.Value">@category.Text</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="submit" class="btn btn-primary">Yükle</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="editFileModal" tabindex="-1" aria-labelledby="editFileModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" asp-action="EditFile" asp-route-folderId="@Model.CurrentFolderId" method="post">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="editFileModalLabel">Dosyayı düzenle</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" name="id" id="editFileId" />
+                <div class="mb-3">
+                    <label class="form-label" for="editFileName">Dosya adı</label>
+                    <input id="editFileName" name="name" class="form-control" maxlength="255" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="editFileCategory">Kategori</label>
+                    <select id="editFileCategory" name="categoryId" class="form-select">
+                        <option value="">Kategorisiz</option>
+                        @foreach (var category in Model.Categories)
+                        {
+                            <option value="@category.Value">@category.Text</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="editFileDescription">Açıklama</label>
+                    <textarea id="editFileDescription" name="description" class="form-control" rows="3" maxlength="500"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="submit" class="btn btn-primary">Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="renameFolderModal" tabindex="-1" aria-labelledby="renameFolderModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" asp-action="RenameFolder" asp-route-folderId="@Model.CurrentFolderId" method="post">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="renameFolderModalLabel">Klasörü yeniden adlandır</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" name="id" id="renameFolderId" />
+                <label class="form-label" for="renameFolderName">Klasör adı</label>
+                <input id="renameFolderName" name="name" class="form-control" maxlength="150" required />
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="submit" class="btn btn-primary">Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Düzenle düğmesine basılınca, o satırın bilgileri pencerenin alanlarına doldurulur
+        document.getElementById('editFileModal').addEventListener('show.bs.modal', function (e) {
+            var b = e.relatedTarget;
+            document.getElementById('editFileId').value = b.getAttribute('data-id') || '';
+            document.getElementById('editFileName').value = b.getAttribute('data-name') || '';
+            document.getElementById('editFileCategory').value = b.getAttribute('data-category') || '';
+            document.getElementById('editFileDescription').value = b.getAttribute('data-description') || '';
+        });
+
+        document.getElementById('renameFolderModal').addEventListener('show.bs.modal', function (e) {
+            var b = e.relatedTarget;
+            document.getElementById('renameFolderId').value = b.getAttribute('data-id') || '';
+            document.getElementById('renameFolderName').value = b.getAttribute('data-name') || '';
+        });
+
+        document.getElementById('newFolderModal').addEventListener('shown.bs.modal', function () {
+            document.getElementById('newFolderName').focus();
+        });
+    </script>
+}
