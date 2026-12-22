@@ -1,77 +1,198 @@
-@model List<SharedWithMeItemViewModel>
+@model SharedPortalViewModel
 @{
-    ViewData["Title"] = "Benimle paylaşılanlar";
+    ViewData["Title"] = "Paylaşımlar";
+    var showSent = Model.ActiveTab == "sent";
 }
 
 <div class="container page-wrap">
     <div class="page-head">
         <div>
-            <h1 class="page-title">Benimle paylaşılanlar</h1>
-            <p class="page-sub">Diğer üyelerin sizinle paylaştığı dosyalar. Yetkiniz ve bitiş tarihi dosya sahibine bağlıdır.</p>
+            <h1 class="page-title">Paylaşımlar</h1>
+            <p class="page-sub">Sizinle paylaşılan dosyaları görüntüleyin veya başkalarına verdiğiniz erişimleri yönetin.</p>
         </div>
+        <a class="btn btn-outline-primary btn-sm" asp-controller="MyFiles" asp-action="Index">
+            <i class="bi bi-folder2"></i> Dosyalarım
+        </a>
     </div>
 
-    <section class="folder">
-        <h2 class="folder-tab">Paylaşılan dosyalar</h2>
-        <div class="folder-body">
-            @if (Model.Count == 0)
-            {
-                <p class="empty-state">Henüz sizinle paylaşılan bir dosya yok.</p>
-            }
-            else
-            {
-                <div class="table-responsive">
-                    <table class="table align-middle">
-                        <thead>
-                            <tr>
-                                <th scope="col">Dosya</th>
-                                <th scope="col">Paylaşan</th>
-                                <th scope="col">Yetki</th>
-                                <th scope="col">Bitiş</th>
-                                <th scope="col">Boyut</th>
-                                <th scope="col" class="text-end">İşlemler</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var item in Model)
-                            {
+    <div class="portal-tabs" role="tablist">
+        <a class="portal-tab @(!showSent ? "active" : "")" asp-action="Index" asp-route-tab="received" role="tab" aria-selected="@(!showSent)">
+            <i class="bi bi-box-arrow-in-down-left"></i>
+            <span>Benimle paylaşılanlar</span>
+            <span class="chip">@Model.SharedWithMe.Count</span>
+        </a>
+        <a class="portal-tab @(showSent ? "active" : "")" asp-action="Index" asp-route-tab="sent" role="tab" aria-selected="@showSent">
+            <i class="bi bi-box-arrow-up-right"></i>
+            <span>Paylaştıklarım</span>
+            <span class="chip">@Model.SharedByMe.Count</span>
+        </a>
+    </div>
+
+    @if (!showSent)
+    {
+        <section class="folder">
+            <h2 class="folder-tab">Benimle paylaşılan dosyalar</h2>
+            <div class="folder-body">
+                @if (Model.SharedWithMe.Count == 0)
+                {
+                    <p class="empty-state">
+                        <i class="bi bi-people"></i>
+                        Henüz sizinle paylaşılan bir dosya yok.
+                    </p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle">
+                            <thead>
                                 <tr>
-                                    <td>
-                                        <div class="file-name">
-                                            <i class="bi @FileIconHelper.GetIcon(item.ContentType)"></i>
-                                            <span class="name">@item.FileName</span>
-                                        </div>
-                                    </td>
-                                    <td>@item.OwnerName</td>
-                                    <td>
-                                        <span class="chip @(item.AccessLevel == AccessLevel.Download ? "chip-ok" : "")">@item.AccessLevel.ToText()</span>
-                                    </td>
-                                    <td class="text-nowrap text-body-secondary">
-                                        @(item.ExpiresAt?.ToLocalTime().ToString("dd.MM.yyyy") ?? "Süresiz")
-                                    </td>
-                                    <td class="text-nowrap">@FileSizeHelper.ToReadable(item.SizeBytes)</td>
-                                    <td class="text-end text-nowrap">
-                                        @if (item.CanPreview)
-                                        {
-                                            <a class="btn btn-sm btn-outline-secondary" asp-controller="MyFiles" asp-action="Preview"
-                                               asp-route-id="@item.FileId" target="_blank" rel="noopener">Önizle</a>
-                                        }
-                                        @if (item.AccessLevel == AccessLevel.Download)
-                                        {
-                                            <a class="btn btn-sm btn-outline-primary" asp-controller="MyFiles" asp-action="Download"
-                                               asp-route-id="@item.FileId">İndir</a>
-                                        }
-                                        @if (!item.CanPreview && item.AccessLevel != AccessLevel.Download)
-                                        {
-                                            <span class="text-body-secondary small">Bu dosya türü önizlenemez</span>
-                                        }
-                                    </td>
+                                    <th scope="col">Dosya</th>
+                                    <th scope="col">Paylaşan</th>
+                                    <th scope="col">Yetki</th>
+                                    <th scope="col">Bitiş</th>
+                                    <th scope="col">Boyut</th>
+                                    <th scope="col" class="text-end">İşlemler</th>
                                 </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            }
-        </div>
-    </section>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.SharedWithMe)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="file-name">
+                                                <i class="bi @FileIconHelper.GetIcon(item.ContentType)"></i>
+                                                <span class="name">@item.FileName</span>
+                                            </div>
+                                        </td>
+                                        <td>@item.OwnerName</td>
+                                        <td>
+                                            <span class="chip @(item.AccessLevel == AccessLevel.Download ? "chip-ok" : "")">@item.AccessLevel.ToText()</span>
+                                        </td>
+                                        <td class="text-nowrap text-body-secondary">
+                                            @(item.ExpiresAt?.ToLocalTime().ToString("dd.MM.yyyy") ?? "Süresiz")
+                                        </td>
+                                        <td class="text-nowrap">@FileSizeHelper.ToReadable(item.SizeBytes)</td>
+                                        <td class="text-end text-nowrap">
+                                            @if (item.CanPreview)
+                                            {
+                                                <a class="btn btn-sm btn-outline-secondary js-preview-file"
+                                                   href="@Url.Action("Preview", "MyFiles", new { id = item.FileId })"
+                                                   data-name="@item.FileName"
+                                                   data-type="@item.ContentType"
+                                                   data-download-url="@(item.AccessLevel == AccessLevel.Download ? Url.Action("Download", "MyFiles", new { id = item.FileId }) : "")">
+                                                    <i class="bi bi-eye"></i> Önizle
+                                                </a>
+                                            }
+                                            @if (item.AccessLevel == AccessLevel.Download)
+                                            {
+                                                <a class="btn btn-sm btn-outline-primary" asp-controller="MyFiles" asp-action="Download"
+                                                   asp-route-id="@item.FileId">
+                                                    <i class="bi bi-download"></i> İndir
+                                                </a>
+                                            }
+                                            @if (!item.CanPreview && item.AccessLevel != AccessLevel.Download)
+                                            {
+                                                <span class="text-body-secondary small">Bu dosya türü önizlenemez</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+    else
+    {
+        <section class="folder">
+            <h2 class="folder-tab">Başkalarıyla paylaştığım dosyalar</h2>
+            <div class="folder-body" id="sharedByMeHost">
+                @if (Model.SharedByMe.Count == 0)
+                {
+                    <p class="empty-state">
+                        <i class="bi bi-share"></i>
+                        Henüz hiçbir dosyanızı başka bir üyeyle paylaşmadınız.
+                    </p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle" id="sharedByMeTable">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Dosya</th>
+                                    <th scope="col">Paylaşılan üye</th>
+                                    <th scope="col">Yetki</th>
+                                    <th scope="col">Durum / Bitiş</th>
+                                    <th scope="col" class="text-end">İşlemler</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.SharedByMe)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="file-name">
+                                                <i class="bi @FileIconHelper.GetIcon(item.ContentType)"></i>
+                                                <a asp-controller="MyFiles" asp-action="Details" asp-route-id="@item.FileId">@item.FileName</a>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="fw-semibold">@item.SharedWithName</div>
+                                            <div class="small text-body-secondary">@item.SharedWithEmail</div>
+                                        </td>
+                                        <td>
+                                            <span class="chip @(item.AccessLevel == AccessLevel.Download ? "chip-ok" : "")">@item.AccessLevel.ToText()</span>
+                                        </td>
+                                        <td class="text-nowrap">
+                                            @if (item.IsExpired)
+                                            {
+                                                <span class="chip chip-warn">Süresi doldu</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-body-secondary">@(item.ExpiresAt?.ToLocalTime().ToString("dd.MM.yyyy") ?? "Süresiz")</span>
+                                            }
+                                        </td>
+                                        <td class="text-end text-nowrap">
+                                            <a class="btn btn-sm btn-outline-secondary" asp-controller="MyFiles" asp-action="Share" asp-route-id="@item.FileId">Yönet</a>
+                                            <button type="button" class="btn btn-sm btn-outline-danger js-revoke-share"
+                                                    data-url="@Url.Action("RemoveShare", "MyFiles", new { id = item.PermissionId })">
+                                                Kaldır
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </section>
+    }
 </div>
+
+@section Scripts {
+    <script>
+        $(document).on('click', '.js-revoke-share', function () {
+            var $btn = $(this);
+            if (!confirm('Bu üyenin dosyaya erişimi kaldırılsın mı?')) { return; }
+            $btn.prop('disabled', true);
+
+            App.post($btn.data('url'))
+                .done(function (res) {
+                    $btn.closest('tr').remove();
+                    App.toast(res.message, 'success');
+                    if ($('#sharedByMeTable tbody tr').length === 0) {
+                        $('#sharedByMeHost').html('<p class="empty-state"><i class="bi bi-share"></i>Henüz hiçbir dosyanızı başka bir üyeyle paylaşmadınız.</p>');
+                    }
+                })
+                .fail(function (xhr) {
+                    App.toast(App.errorMessage(xhr), 'danger');
+                    $btn.prop('disabled', false);
+                });
+        });
+    </script>
+}

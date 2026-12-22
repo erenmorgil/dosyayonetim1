@@ -231,3 +231,150 @@
 @keyframes spin {
     to { transform: rotate(360deg); }
 }
+
+/* ---------- SignalR canlı bağlantı göstergesi ---------- */
+.live-cluster {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.25rem 0.65rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--steel);
+}
+
+.live-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--steel);
+}
+
+.live-pill.live-connected {
+    color: #0b5a3c;
+    background: #e6f6ee;
+    border-color: #b7e2cc;
+}
+
+.live-pill.live-connected .live-dot {
+    background: #10b981;
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+    animation: livePulse 2s infinite;
+}
+
+.live-pill.live-connecting {
+    color: #6b4a06;
+    background: #fdf4dc;
+    border-color: #eed69a;
+}
+
+.live-pill.live-connecting .live-dot {
+    background: #e0a82e;
+}
+
+.live-pill.live-disconnected {
+    color: #842029;
+    background: #f8d7da;
+    border-color: #f1aeb5;
+}
+
+.live-pill.live-disconnected .live-dot {
+    background: #dc3545;
+}
+
+@keyframes livePulse {
+    0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+    70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+.live-online-btn {
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid var(--line);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.live-flash {
+    animation: kpiFlash 0.8s ease;
+}
+
+@keyframes kpiFlash {
+    0% { color: var(--brand); transform: scale(1.04); }
+    100% { color: inherit; transform: scale(1); }
+}
+
+.live-row-enter {
+    animation: rowSlideIn 0.6s ease;
+}
+
+@keyframes rowSlideIn {
+    0% { background-color: #dff5ee; }
+    100% { background-color: transparent; }
+}
+
+/* ---------- Yönetici canlı duyuru kutusu ---------- */
+.announcement-feed {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.announcement-item {
+    padding: 0.5rem 0.7rem;
+    background: var(--paper);
+    border-left: 3px solid var(--brand);
+    border-radius: 0.35rem;
+    font-size: 0.875rem;
+}
+
+/* ---------- Çoklu rol seçim kartları ---------- */
+.role-check-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 0.65rem;
+}
+
+.role-check-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 0.7rem 0.85rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.role-check-card:hover {
+    border-color: var(--brand);
+    background: #fff;
+}
+
+.role-check-card:has(input:checked) {
+    border-color: var(--brand);
+    background: #eff8f6;
+}
+
+.role-check-card input {
+    margin-top: 0.25rem;
+    flex: none;
+}
+
+.cursor-pointer {
+    cursor: pointer;
+}
+

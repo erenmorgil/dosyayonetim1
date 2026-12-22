@@ -1,0 +1,26 @@
+@model RoleFormViewModel
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+
+<div class="row g-3">
+    <div class="col-12">
+        <label asp-for="Name" class="form-label"></label>
+        @if (Model.IsSystemRole)
+        {
+            <input asp-for="Name" class="form-control" readonly />
+            <div class="form-text">Yerleşik sistem rollerinin kod adı değiştirilemez; açıklamasını güncelleyebilirsiniz.</div>
+        }
+        else
+        {
+            <input asp-for="Name" class="form-control" autocomplete="off" placeholder="Örn: Moderator, Editor" />
+            <div class="form-text">Kod adı yetkilendirme kurallarında kullanılır (harf, rakam, tire ve alt çizgi).</div>
+        }
+        <span asp-validation-for="Name" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Description" class="form-label"></label>
+        <textarea asp-for="Description" class="form-control" rows="3" placeholder="Bu rolün kapsamını ve yetkilerini kısaca açıklayın"></textarea>
+        <span asp-validation-for="Description" class="text-danger small"></span>
+    </div>
+</div>

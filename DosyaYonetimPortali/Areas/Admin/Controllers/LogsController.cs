@@ -25,7 +25,7 @@ public class LogsController : AdminControllerBase
         if (term is not null)
         {
             query = query.Where(l =>
-                (l.User != null && (l.User.FullName.Contains(term) || l.User.Email.Contains(term)))
+                (l.User != null && (l.User.FullName.Contains(term) || (l.User.Email != null && l.User.Email.Contains(term))))
                 || (l.Details != null && l.Details.Contains(term)));
         }
 

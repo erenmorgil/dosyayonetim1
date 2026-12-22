@@ -1,14 +1,17 @@
 using DosyaYonetimPortali.Models;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace DosyaYonetimPortali.Data;
 
-public class AppDbContext : DbContext
+/// <summary>
+/// ASP.NET Core Identity (AspNetUsers, AspNetRoles, AspNetUserRoles...) ve
+/// uygulama tablolarını (Folders, Files, Categories, FilePermissions, ActivityLogs) yöneten DbContext.
+/// </summary>
+public class AppDbContext : IdentityDbContext<AppUser, AppRole, int>
 {
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
-    public DbSet<Role> Roles => Set<Role>();
-    public DbSet<AppUser> Users => Set<AppUser>();
     public DbSet<Folder> Folders => Set<Folder>();
     public DbSet<StoredFile> Files => Set<StoredFile>();
     public DbSet<FileCategory> Categories => Set<FileCategory>();
@@ -17,24 +20,21 @@ public class AppDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // Identity tabloları ve anahtarları için base.OnModelCreating mutlaka önce çağrılır.
         base.OnModelCreating(modelBuilder);
 
         // SQL Server "birden çok cascade yolu" hatası vermesin diye ilişkilerin çoğu Restrict:
         // bağlı kaydı olan kullanıcı/klasör/kategori silinemez. Silme yerine pasife alma / çöp kutusu kullanılır.
 
-        modelBuilder.Entity<Role>(entity =>
-        {
-            entity.HasIndex(r => r.Name).IsUnique();
-        });
-
         modelBuilder.Entity<AppUser>(entity =>
         {
-            entity.HasIndex(u => u.Email).IsUnique();   // aynı e-posta ile ikinci üyelik olmaz
+            entity.Property(u => u.FullName).HasMaxLength(100).IsRequired();
+            entity.HasIndex(u => u.Email).IsUnique();
+        });
 
-            entity.HasOne(u => u.Role)
-                  .WithMany(r => r.Users)
-                  .HasForeignKey(u => u.RoleId)
-                  .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<AppRole>(entity =>
+        {
+            entity.Property(r => r.Description).HasMaxLength(200);
         });
 
         modelBuilder.Entity<Folder>(entity =>

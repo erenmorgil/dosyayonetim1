@@ -1,74 +1,275 @@
+@model UserHomeDashboardViewModel?
 @{
-    ViewData["Title"] = "Ana sayfa";
+    ViewData["Title"] = Model is not null ? "Özet" : "Ana sayfa";
 }
 
-<section class="hero">
-    <div class="container">
-        <div class="row align-items-center g-5">
-            <div class="col-lg-6">
-                <h1>Dosyalarınızı düzenli tutun, doğru kişilerle paylaşın.</h1>
-                <p class="lead">Klasörler oluşturun, dosyalarınızı yükleyin ve kimin neye erişebildiğini kontrol edin.</p>
-
-                @if (User.Identity?.IsAuthenticated == true)
+@if (Model is not null)
+{
+    <div class="container page-wrap">
+        <div class="page-head">
+            <div>
+                <h1 class="page-title">Hoş geldiniz, @Model.FullName</h1>
+                <p class="page-sub">Dosyalarınızın, paylaşımlarınızın ve depolama alanınızın güncel özeti.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-primary btn-sm" asp-controller="MyFiles" asp-action="Index">
+                    <i class="bi bi-folder2-open"></i> Dosyalarıma git
+                </a>
+                <a class="btn btn-outline-primary btn-sm" asp-controller="SharedWithMe" asp-action="Index">
+                    <i class="bi bi-people"></i> Paylaşımlar
+                </a>
+                @if (User.IsInRole(RoleNames.Admin))
                 {
-                    <div class="d-flex flex-wrap gap-2">
-                        <a class="btn btn-primary btn-lg" asp-controller="MyFiles" asp-action="Index">Dosyalarım</a>
-                        <a class="btn btn-outline-primary btn-lg" asp-controller="SharedWithMe" asp-action="Index">Benimle paylaşılanlar</a>
-                        @if (User.IsInRole(RoleNames.Admin))
-                        {
-                            <a class="btn btn-outline-primary btn-lg" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Yönetim paneli</a>
-                        }
-                    </div>
-                }
-                else
-                {
-                    <div class="d-flex flex-wrap gap-2">
-                        <a class="btn btn-primary btn-lg" asp-controller="Account" asp-action="Register">Üye ol</a>
-                        <a class="btn btn-outline-primary btn-lg" asp-controller="Account" asp-action="Login">Giriş yap</a>
-                    </div>
+                    <a class="btn btn-outline-secondary btn-sm" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                        <i class="bi bi-speedometer2"></i> Yönetim paneli
+                    </a>
                 }
             </div>
+        </div>
 
-            <div class="col-lg-6">
-                @* Süs amaçlı örnek görünüm: ekran okuyuculardan gizlenir *@
-                <div class="folder" aria-hidden="true">
-                    <div class="folder-tab">Projelerim</div>
+        <div class="user-stat-grid mb-4">
+            <a class="user-stat-card" asp-controller="MyFiles" asp-action="Index">
+                <span class="user-stat-icon"><i class="bi bi-file-earmark-check"></i></span>
+                <div>
+                    <div class="user-stat-value">@Model.TotalFiles</div>
+                    <div class="user-stat-label">Aktif dosya</div>
+                </div>
+            </a>
+            <a class="user-stat-card" asp-controller="MyFiles" asp-action="Index">
+                <span class="user-stat-icon is-amber"><i class="bi bi-folder-fill"></i></span>
+                <div>
+                    <div class="user-stat-value">@Model.TotalFolders</div>
+                    <div class="user-stat-label">Klasör</div>
+                </div>
+            </a>
+            <a class="user-stat-card" asp-controller="SharedWithMe" asp-action="Index">
+                <span class="user-stat-icon is-blue"><i class="bi bi-share"></i></span>
+                <div>
+                    <div class="user-stat-value">@Model.SharedWithMeCount / @Model.SharedByMeCount</div>
+                    <div class="user-stat-label">Gelen / Giden paylaşım</div>
+                </div>
+            </a>
+            <a class="user-stat-card" asp-controller="MyFiles" asp-action="Trash">
+                <span class="user-stat-icon is-ink"><i class="bi bi-trash3"></i></span>
+                <div>
+                    <div class="user-stat-value">@Model.TrashCount</div>
+                    <div class="user-stat-label">Çöp kutusunda</div>
+                </div>
+            </a>
+        </div>
+
+        <div class="storage-card">
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+                <span class="fw-semibold text-body"><i class="bi bi-hdd me-1"></i> Depolama alanınız</span>
+                <div class="usage" role="img" aria-label="Depolama kullanımı yüzde @Model.UsagePercent">
+                    <div class="usage-bar" style="width: @(Model.UsagePercent)%"></div>
+                </div>
+                <span>@FileSizeHelper.ToReadable(Model.UsedBytes) / @FileSizeHelper.ToReadable(Model.QuotaBytes) (%@Model.UsagePercent)</span>
+            </div>
+            <a class="small fw-medium text-decoration-none" asp-controller="Account" asp-action="Profile">Hesap ayrıntıları →</a>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <section class="folder mb-4">
+                    <h2 class="folder-tab">Son yüklediğiniz dosyalar</h2>
                     <div class="folder-body">
-                        <ul class="file-list">
-                            <li><i class="bi bi-folder-fill"></i><span>Sözleşmeler</span><small>12 dosya</small></li>
-                            <li><i class="bi bi-file-earmark-pdf"></i><span>Kira-sozlesmesi.pdf</span><small>1,2 MB</small></li>
-                            <li><i class="bi bi-file-earmark-spreadsheet"></i><span>Butce-2026.xlsx</span><small>340 KB</small></li>
-                            <li><i class="bi bi-file-earmark-slides"></i><span>Sunum-final.pptx</span><small>8,4 MB</small></li>
-                        </ul>
+                        @if (Model.RecentFiles.Count == 0)
+                        {
+                            <p class="empty-state">
+                                <i class="bi bi-cloud-arrow-up"></i>
+                                Henüz dosya yüklemediniz. <a asp-controller="MyFiles" asp-action="Index">Dosyalarım</a> sayfasından ilk dosyanızı ekleyebilirsiniz.
+                            </p>
+                        }
+                        else
+                        {
+                            <div class="table-responsive">
+                                <table class="table align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Dosya</th>
+                                            <th scope="col">Kategori</th>
+                                            <th scope="col">Boyut</th>
+                                            <th scope="col" class="text-end">İşlem</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var file in Model.RecentFiles)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <div class="file-name">
+                                                        <i class="bi @FileIconHelper.GetIcon(file.ContentType)"></i>
+                                                        <a asp-controller="MyFiles" asp-action="Details" asp-route-id="@file.Id">@file.Name</a>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    @if (file.CategoryName is not null)
+                                                    {
+                                                        <span class="chip">@file.CategoryName</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="text-body-secondary">-</span>
+                                                    }
+                                                </td>
+                                                <td class="text-nowrap">@FileSizeHelper.ToReadable(file.SizeBytes)</td>
+                                                <td class="text-end text-nowrap">
+                                                    @if (file.CanPreview)
+                                                    {
+                                                        <a class="btn btn-sm btn-outline-secondary js-preview-file"
+                                                           href="@Url.Action("Preview", "MyFiles", new { id = file.Id })"
+                                                           data-name="@file.Name"
+                                                           data-type="@file.ContentType"
+                                                           data-download-url="@Url.Action("Download", "MyFiles", new { id = file.Id })"
+                                                           title="Önizle" aria-label="Önizle">
+                                                            <i class="bi bi-eye"></i>
+                                                        </a>
+                                                    }
+                                                    <a class="btn btn-sm btn-outline-secondary" asp-controller="MyFiles" asp-action="Download" asp-route-id="@file.Id" title="İndir" aria-label="İndir">
+                                                        <i class="bi bi-download"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="pager justify-content-end">
+                                <a asp-controller="MyFiles" asp-action="Index">Tüm dosyaları gör →</a>
+                            </div>
+                        }
+                    </div>
+                </section>
+            </div>
+
+            <div class="col-lg-5">
+                <section class="folder mb-4">
+                    <h2 class="folder-tab">Kategorilere göre alanınız</h2>
+                    <div class="folder-body">
+                        @if (Model.CategoryStats.Count == 0)
+                        {
+                            <p class="empty-state">Henüz depolama dağılımı oluşmadı.</p>
+                        }
+                        else
+                        {
+                            <ul class="stat-list">
+                                @foreach (var c in Model.CategoryStats)
+                                {
+                                    <li>
+                                        <div class="d-flex justify-content-between gap-2">
+                                            <span>@c.Name</span>
+                                            <span class="text-body-secondary text-nowrap">@c.FileCount dosya, @FileSizeHelper.ToReadable(c.Bytes)</span>
+                                        </div>
+                                        <div class="usage"><div class="usage-bar" style="width: @(c.Percent)%"></div></div>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                </section>
+
+                <section class="folder">
+                    <h2 class="folder-tab">Son etkinlikleriniz</h2>
+                    <div class="folder-body">
+                        @if (Model.RecentActivities.Count == 0)
+                        {
+                            <p class="empty-state">Henüz etkinlik kaydı yok.</p>
+                        }
+                        else
+                        {
+                            <ul class="stat-list">
+                                @foreach (var act in Model.RecentActivities)
+                                {
+                                    <li>
+                                        <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                            <span class="chip @act.ActionCss">@act.ActionText</span>
+                                            <small class="text-body-secondary">@act.CreatedAt.ToLocalTime().ToString("dd.MM HH:mm")</small>
+                                        </div>
+                                        @if (!string.IsNullOrEmpty(act.Details))
+                                        {
+                                            <div class="small text-body-secondary text-truncate" title="@act.Details">@act.Details</div>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                            <div class="pager justify-content-end">
+                                <a asp-controller="Account" asp-action="Activity">Tüm etkinlik geçmişi →</a>
+                            </div>
+                        }
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <section class="hero">
+        <div class="container">
+            <div class="row align-items-center g-5">
+                <div class="col-lg-6">
+                    <span class="hero-eyebrow">
+                        <i class="bi bi-shield-check"></i> Güvenli kurumsal dosya arşivi
+                    </span>
+                    <h1>Dosyalarınızı düzenli tutun, doğru kişilerle paylaşın.</h1>
+                    <p class="lead">
+                        İç içe klasörler oluşturun, sürükle-bırak ile dosyalarınızı yükleyin, tarayıcıda önizleyin
+                        ve kimin hangi yetkiyle erişebildiğini kontrol edin.
+                    </p>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <a class="btn btn-primary btn-lg" asp-controller="Account" asp-action="Register">
+                            <i class="bi bi-person-plus"></i> Ücretsiz üye ol
+                        </a>
+                        <a class="btn btn-outline-primary btn-lg" asp-controller="Account" asp-action="Login">
+                            <i class="bi bi-box-arrow-in-right"></i> Giriş yap
+                        </a>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    @* Örnek görünüm: ekran okuyuculardan gizlenir *@
+                    <div class="folder hero-folder-preview" aria-hidden="true">
+                        <div class="folder-tab">Projelerim</div>
+                        <div class="folder-body">
+                            <ul class="file-list">
+                                <li><i class="bi bi-folder-fill"></i><span>Sözleşmeler</span><small>12 dosya</small></li>
+                                <li><i class="bi bi-file-earmark-pdf"></i><span>Kira-sozlesmesi.pdf</span><span class="chip chip-ok">Paylaşıldı</span><small>1,2 MB</small></li>
+                                <li><i class="bi bi-file-earmark-spreadsheet"></i><span>Butce-2026.xlsx</span><span class="chip">Belgeler</span><small>340 KB</small></li>
+                                <li><i class="bi bi-file-earmark-image"></i><span>Mimari-sema.png</span><span class="chip chip-info">Önizlenebilir</span><small>2,1 MB</small></li>
+                                <li><i class="bi bi-file-earmark-slides"></i><span>Sunum-final.pptx</span><small>8,4 MB</small></li>
+                            </ul>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
-</section>
+    </section>
 
-<section class="container features">
-    <div class="row g-4">
-        <div class="col-md-4">
-            <div class="feature">
-                <i class="bi bi-folder2"></i>
-                <h2>Klasörlerle düzen</h2>
-                <p>İç içe klasörler ve kategorilerle aradığınız dosyaya hızla ulaşın.</p>
+    <section class="container features">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <span class="feature-icon"><i class="bi bi-folder2-open"></i></span>
+                    <h2>Klasörler, filtre ve kart görünümü</h2>
+                    <p>İç içe klasörler, kategori filtreleri, sürükle-bırak yükleme ve tarayıcı içi önizleme ile aradığınıza saniyeler içinde ulaşın.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <span class="feature-icon"><i class="bi bi-share"></i></span>
+                    <h2>Süreli ve yetkili paylaşım</h2>
+                    <p>Dosyalarınızı yalnızca seçtiğiniz üyelerle, görüntüleme veya indirme yetkisi ve isteğe bağlı bitiş tarihiyle paylaşın.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <span class="feature-icon"><i class="bi bi-shield-lock"></i></span>
+                    <h2>Identity güvenliği ve canlı denetim</h2>
+                    <p>ASP.NET Core Identity üyelik altyapısı, rol tabanlı yetkilendirme ve SignalR destekli canlı yönetici izleme paneli.</p>
+                </div>
             </div>
         </div>
-        <div class="col-md-4">
-            <div class="feature">
-                <i class="bi bi-share"></i>
-                <h2>Kontrollü paylaşım</h2>
-                <p>Dosyayı yalnızca seçtiğiniz üyelerle, görüntüleme veya indirme izniyle paylaşın.</p>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="feature">
-                <i class="bi bi-clipboard-data"></i>
-                <h2>Yönetici denetimi</h2>
-                <p>Kullanıcıları, depolama kullanımını ve etkinlik günlüğünü yönetim panelinden izleyin.</p>
-            </div>
-        </div>
-    </div>
-</section>
+    </section>
+}

@@ -39,6 +39,9 @@
                 <a class="sidebar-link @(Active("Users"))" asp-area="Admin" asp-controller="Users" asp-action="Index">
                     <i class="bi bi-people"></i><span>Kullanıcılar</span>
                 </a>
+                <a class="sidebar-link @(Active("Roles"))" asp-area="Admin" asp-controller="Roles" asp-action="Index">
+                    <i class="bi bi-shield-lock"></i><span>Roller ve yetkiler</span>
+                </a>
                 <a class="sidebar-link @(Active("Files"))" asp-area="Admin" asp-controller="Files" asp-action="Index">
                     <i class="bi bi-files"></i><span>Dosyalar</span>
                 </a>
@@ -50,6 +53,9 @@
                 </a>
 
                 <div class="sidebar-heading">Site</div>
+                <a class="sidebar-link" asp-area="" asp-controller="MyFiles" asp-action="Index">
+                    <i class="bi bi-folder2"></i><span>Dosyalarım</span>
+                </a>
                 <a class="sidebar-link" asp-area="" asp-controller="Home" asp-action="Index">
                     <i class="bi bi-box-arrow-up-right"></i><span>Siteyi görüntüle</span>
                 </a>
@@ -64,15 +70,44 @@
                     <i class="bi bi-list"></i>
                 </button>
 
+                @* SignalR canlı bağlantı ve çevrimiçi yönetici göstergesi *@
+                <div class="live-cluster" aria-live="polite">
+                    <span class="live-pill live-connecting" id="signalrStatusBadge" title="SignalR canlı bağlantı durumu">
+                        <span class="live-dot" aria-hidden="true"></span>
+                        <span id="signalrStatusText">Bağlanıyor...</span>
+                    </span>
+
+                    <div class="dropdown">
+                        <button class="btn btn-sm live-online-btn dropdown-toggle" type="button"
+                                data-bs-toggle="dropdown" aria-expanded="false" title="Yönetim panelindeki çevrimiçi yöneticiler">
+                            <i class="bi bi-broadcast"></i>
+                            <span class="d-none d-sm-inline">Çevrimiçi:</span>
+                            <strong id="onlineAdminCount">1</strong>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-start p-2" style="min-width: 15rem;">
+                            <div class="small fw-semibold text-body-secondary px-2 py-1">Bağlı yöneticiler</div>
+                            <ul class="list-unstyled mb-0 small" id="onlineAdminsList">
+                                <li class="px-2 py-1 text-body-secondary">Bağlantı bekleniyor...</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="dropdown ms-auto">
-                    <button class="btn btn-sm user-menu dropdown-toggle" type="button"
+                    <button class="btn btn-sm user-menu dropdown-toggle d-inline-flex align-items-center gap-2" type="button"
                             data-bs-toggle="dropdown" aria-expanded="false">
-                        <i class="bi bi-person-circle"></i> @(User.Identity?.Name)
+                        <span class="avatar-badge avatar-sm" aria-hidden="true">@User.GetInitials()</span>
+                        <span>@User.GetFullName()</span>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li>
                             <a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="Profile">
                                 <i class="bi bi-person"></i> Profilim
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" asp-area="" asp-controller="MyFiles" asp-action="Index">
+                                <i class="bi bi-folder2"></i> Dosyalarım
                             </a>
                         </li>
                         <li>
@@ -117,8 +152,10 @@
 
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
     <script src="~/js/app.js" asp-append-version="true"></script>
     <script src="~/js/admin.js" asp-append-version="true"></script>
+    <script src="~/js/admin-signalr.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

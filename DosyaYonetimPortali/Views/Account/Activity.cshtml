@@ -1,0 +1,75 @@
+@model UserActivityViewModel
+@{
+    ViewData["Title"] = "Etkinliklerim";
+}
+
+<div class="container page-wrap">
+    <div class="page-head">
+        <div>
+            <h1 class="page-title">Etkinliklerim</h1>
+            <p class="page-sub">Hesabınızda gerçekleştirdiğiniz oturum, dosya ve paylaşım işlemlerinin geçmişi.</p>
+        </div>
+        <a class="btn btn-outline-secondary btn-sm" asp-action="Profile">Profilime dön</a>
+    </div>
+
+    <section class="folder">
+        <h2 class="folder-tab">İşlem geçmişi</h2>
+        <div class="folder-body">
+            <form method="get" class="filter-bar">
+                <input type="search" name="q" value="@Model.Query" class="form-control form-control-sm"
+                       placeholder="Dosya adı veya ayrıntı ara" aria-label="Ara" />
+
+                <select name="actionType" class="form-select form-select-sm" aria-label="İşlem türü">
+                    <option value="">Tüm işlemler</option>
+                    @foreach (var type in Model.ActionTypes)
+                    {
+                        <option value="@type.Value" selected="@type.Selected">@type.Text</option>
+                    }
+                </select>
+
+                <button type="submit" class="btn btn-outline-primary btn-sm">Filtrele</button>
+
+                @if (!string.IsNullOrEmpty(Model.Query) || !string.IsNullOrEmpty(Model.ActionType))
+                {
+                    <a class="btn btn-link btn-sm" asp-action="Activity">Temizle</a>
+                }
+            </form>
+
+            @if (Model.Result.Items.Count == 0)
+            {
+                <p class="empty-state">
+                    <i class="bi bi-clock-history"></i>
+                    Bu ölçütlere uyan bir etkinlik kaydı bulunamadı.
+                </p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th scope="col">Tarih</th>
+                                <th scope="col">İşlem</th>
+                                <th scope="col">Ayrıntı</th>
+                                <th scope="col">IP adresi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Result.Items)
+                            {
+                                <tr>
+                                    <td class="text-nowrap">@item.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")</td>
+                                    <td><span class="chip @item.ActionCss">@item.ActionText</span></td>
+                                    <td class="text-body-secondary">@(item.Details ?? "-")</td>
+                                    <td class="text-nowrap text-body-secondary">@(item.IpAddress ?? "-")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <partial name="_Pager" model="Model.Result" />
+            }
+        </div>
+    </section>
+</div>

@@ -7,15 +7,72 @@
     <div class="page-head">
         <div>
             <h1 class="page-title">Profilim</h1>
-            <p class="page-sub">Hesap bilgilerinizi ve depolama durumunuzu görün.</p>
+            <p class="page-sub">Hesap bilgilerinizi, rollerinizi ve depolama durumunuzu yönetin.</p>
         </div>
-        <a class="btn btn-outline-primary btn-sm" asp-action="ChangePassword">Şifre değiştir</a>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary btn-sm" asp-action="Activity">
+                <i class="bi bi-clock-history"></i> Etkinliklerim
+            </a>
+            <a class="btn btn-outline-primary btn-sm" asp-action="ChangePassword">
+                <i class="bi bi-key"></i> Şifre değiştir
+            </a>
+        </div>
+    </div>
+
+    <div class="profile-banner">
+        <span class="avatar-badge avatar-lg" aria-hidden="true">@User.GetInitials()</span>
+        <div class="flex-grow-1">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <h2 class="h5 mb-0">@Model.FullName</h2>
+                @foreach (var role in Model.Roles)
+                {
+                    <span class="chip @(role == RoleNames.Admin ? "chip-info" : "chip-ok")">
+                        <i class="bi bi-shield-check"></i> @RoleNames.Display(role)
+                    </span>
+                }
+            </div>
+            <div class="small text-body-secondary">
+                @Model.Email · Üyelik: @Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy") ·
+                Son giriş: @(Model.LastLoginAt?.ToLocalTime().ToString("dd.MM.yyyy HH:mm") ?? "-")
+            </div>
+        </div>
+    </div>
+
+    <div class="user-stat-grid mb-4">
+        <a class="user-stat-card" asp-controller="MyFiles" asp-action="Index">
+            <span class="user-stat-icon"><i class="bi bi-file-earmark"></i></span>
+            <div>
+                <div class="user-stat-value">@Model.FileCount</div>
+                <div class="user-stat-label">Dosya</div>
+            </div>
+        </a>
+        <a class="user-stat-card" asp-controller="MyFiles" asp-action="Index">
+            <span class="user-stat-icon is-amber"><i class="bi bi-folder-fill"></i></span>
+            <div>
+                <div class="user-stat-value">@Model.FolderCount</div>
+                <div class="user-stat-label">Klasör</div>
+            </div>
+        </a>
+        <a class="user-stat-card" asp-controller="SharedWithMe" asp-action="Index" asp-route-tab="sent">
+            <span class="user-stat-icon is-blue"><i class="bi bi-box-arrow-up-right"></i></span>
+            <div>
+                <div class="user-stat-value">@Model.SharedByMeCount</div>
+                <div class="user-stat-label">Paylaştığım</div>
+            </div>
+        </a>
+        <a class="user-stat-card" asp-controller="SharedWithMe" asp-action="Index" asp-route-tab="received">
+            <span class="user-stat-icon is-ink"><i class="bi bi-box-arrow-in-down-left"></i></span>
+            <div>
+                <div class="user-stat-value">@Model.SharedWithMeCount</div>
+                <div class="user-stat-label">Benimle paylaşılan</div>
+            </div>
+        </a>
     </div>
 
     <div class="row g-4">
         <div class="col-lg-6">
             <section class="folder">
-                <h2 class="folder-tab">Bilgilerim</h2>
+                <h2 class="folder-tab">Bilgilerimi düzenle</h2>
                 <div class="folder-body p-4">
                     <form asp-action="Profile" method="post">
                         <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
@@ -32,7 +89,7 @@
                             <div class="form-text">E-posta adresini yalnızca yönetici değiştirebilir.</div>
                         </div>
 
-                        <button type="submit" class="btn btn-primary">Kaydet</button>
+                        <button type="submit" class="btn btn-primary">Değişiklikleri kaydet</button>
                     </form>
                 </div>
             </section>
@@ -40,21 +97,33 @@
 
         <div class="col-lg-6">
             <section class="folder">
-                <h2 class="folder-tab">Hesap özeti</h2>
+                <h2 class="folder-tab">Depolama durumu</h2>
                 <div class="folder-body">
                     <dl class="meta-list">
-                        <dt>Rol</dt>
-                        <dd>@RoleNames.Display(Model.RoleName)</dd>
-                        <dt>Üyelik tarihi</dt>
-                        <dd>@Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy")</dd>
-                        <dt>Son giriş</dt>
-                        <dd>@(Model.LastLoginAt?.ToLocalTime().ToString("dd.MM.yyyy HH:mm") ?? "-")</dd>
-                        <dt>Depolama</dt>
+                        <dt>Toplam kullanım</dt>
                         <dd>
                             <div class="usage"><div class="usage-bar" style="width: @(Model.UsagePercent)%"></div></div>
-                            @FileSizeHelper.ToReadable(Model.UsedBytes) / @FileSizeHelper.ToReadable(Model.QuotaBytes)
+                            <span class="small">@FileSizeHelper.ToReadable(Model.UsedBytes) / @FileSizeHelper.ToReadable(Model.QuotaBytes) (%@Model.UsagePercent)</span>
                         </dd>
                     </dl>
+
+                    @if (Model.CategoryStats.Count > 0)
+                    {
+                        <div class="border-top">
+                            <ul class="stat-list">
+                                @foreach (var c in Model.CategoryStats)
+                                {
+                                    <li>
+                                        <div class="d-flex justify-content-between gap-2">
+                                            <span>@c.Name</span>
+                                            <span class="text-body-secondary text-nowrap">@c.FileCount dosya, @FileSizeHelper.ToReadable(c.Bytes)</span>
+                                        </div>
+                                        <div class="usage"><div class="usage-bar" style="width: @(c.Percent)%"></div></div>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
                 </div>
             </section>
         </div>

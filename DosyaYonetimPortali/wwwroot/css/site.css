@@ -1,6 +1,7 @@
 /* ==========================================================================
-   Dosya Portalı - ortak tasarım
-   Fikir: dosya dolabı. Çelik dolap yeşili zemin, klasör sekmesi şeklinde paneller.
+   Dosya Portalı - ortak tasarım sistemi
+   Fikir: dosya dolabı. Çelik dolap yeşili zemin, klasör sekmesi şeklinde paneller,
+          net tipografi ve yüksek kontrastlı modern etkileşimler.
    Renkler : ink (koyu yeşil) / paper (zemin) / steel (ikincil metin) / line (çizgi)
              tab (klasör sekmesi sarısı) / brand (düğme ve bağlantılar)
    Yazı tipi: IBM Plex Sans (Türkçe karakterleri tam destekler)
@@ -14,6 +15,9 @@
     --tab: #e0a82e;
     --brand: #0f766e;
     --brand-dark: #0b5c56;
+    --brand-soft: #e6f4f2;
+    --shadow-sm: 0 1px 2px rgba(20, 48, 47, 0.05);
+    --shadow-md: 0 8px 24px rgba(20, 48, 47, 0.08);
 
     /* Bootstrap 5.3 değişkenlerini kendi renklerimize bağlıyoruz */
     --bs-body-font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -30,7 +34,7 @@
 
 h1, h2, h3, h4, h5, h6 {
     font-weight: 600;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
 }
 
 :focus-visible {
@@ -80,6 +84,34 @@ h1, h2, h3, h4, h5, h6 {
     display: none;
 }
 
+/* ---------- Avatar / baş harf rozeti ---------- */
+.avatar-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #fff;
+    background: linear-gradient(135deg, var(--brand) 0%, var(--ink) 100%);
+    flex: none;
+}
+
+.avatar-badge.avatar-sm {
+    width: 1.65rem;
+    height: 1.65rem;
+    font-size: 0.7rem;
+}
+
+.avatar-badge.avatar-lg {
+    width: 3.5rem;
+    height: 3.5rem;
+    font-size: 1.25rem;
+}
+
 /* ---------- İmza öğe: klasör sekmeli panel ---------- */
 .folder {
     display: flex;
@@ -91,7 +123,7 @@ h1, h2, h3, h4, h5, h6 {
     position: relative;
     z-index: 1;
     margin: 0 0 -1px;
-    padding: 0.5rem 1.1rem calc(0.55rem + 1px);
+    padding: 0.5rem 1.15rem calc(0.55rem + 1px);
     font-size: 0.875rem;
     font-weight: 600;
     letter-spacing: 0;
@@ -101,14 +133,15 @@ h1, h2, h3, h4, h5, h6 {
     border: 1px solid var(--line);
     border-top: 3px solid var(--tab);
     border-bottom: 0;
-    border-radius: 0.6rem 0.6rem 0 0;
+    border-radius: 0.65rem 0.65rem 0 0;
 }
 
 .folder-body {
     align-self: stretch;
     background: #fff;
     border: 1px solid var(--line);
-    border-radius: 0 0.6rem 0.6rem 0.6rem;
+    border-radius: 0 0.65rem 0.65rem 0.65rem;
+    box-shadow: var(--shadow-sm);
     overflow: hidden;
 }
 
@@ -131,19 +164,37 @@ h1, h2, h3, h4, h5, h6 {
     border-color: var(--line);
 }
 
+.folder-body .table tbody tr {
+    transition: background-color 0.12s ease;
+}
+
+.folder-body .table tbody tr:hover {
+    background-color: #f8fbfa;
+}
+
 .folder-body .table tbody tr:last-child td {
     border-bottom: 0;
 }
 
 .empty-state {
     margin: 0;
-    padding: 2rem 1.5rem;
+    padding: 2.5rem 1.5rem;
     color: var(--steel);
+    text-align: center;
+}
+
+.empty-state i {
+    display: block;
+    font-size: 2rem;
+    color: #9cb0ac;
+    margin-bottom: 0.5rem;
 }
 
 /* ---------- Etiketler ---------- */
 .chip {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
     padding: 0.15rem 0.6rem;
     font-size: 0.8125rem;
     font-weight: 500;
@@ -158,7 +209,11 @@ h1, h2, h3, h4, h5, h6 {
 
 /* ---------- Genel site: üst menü, alt bilgi ---------- */
 .site-header {
-    background: #fff;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--line);
 }
 
@@ -166,13 +221,37 @@ h1, h2, h3, h4, h5, h6 {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--ink);
 }
 
 .brand i {
     font-size: 1.35rem;
     color: var(--brand);
+}
+
+.navbar .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.55rem 0.8rem;
+    color: var(--steel);
+    font-weight: 500;
+    border-radius: 0.4rem;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.navbar .nav-link:hover {
+    color: var(--ink);
+    background: var(--paper);
+}
+
+/* Üst menüde bulunulan sayfa: altında klasör sekmesi sarısı çizgi */
+.navbar .nav-link.active {
+    font-weight: 600;
+    color: var(--ink);
+    box-shadow: inset 0 -2px 0 var(--tab);
+    border-radius: 0.4rem 0.4rem 0 0;
 }
 
 .site-footer {
@@ -183,22 +262,42 @@ h1, h2, h3, h4, h5, h6 {
     border-top: 1px solid var(--line);
 }
 
-/* ---------- Ana sayfa ---------- */
+/* ---------- Ana sayfa (misafir görünümü) ---------- */
 .hero {
-    padding: 4rem 0 3.5rem;
+    padding: 4.5rem 0 3.75rem;
+    background: radial-gradient(circle at 88% 18%, rgba(15, 118, 110, 0.08), transparent 45%),
+                radial-gradient(circle at 12% 85%, rgba(224, 168, 46, 0.09), transparent 40%);
+}
+
+.hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.75rem;
+    margin-bottom: 1rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--brand-dark);
+    background: var(--brand-soft);
+    border: 1px solid #c3e3de;
+    border-radius: 999px;
 }
 
 .hero h1 {
-    max-width: 22ch;
-    font-size: clamp(2rem, 4.2vw, 3rem);
-    line-height: 1.12;
+    max-width: 20ch;
+    font-size: clamp(2rem, 4.2vw, 3.05rem);
+    line-height: 1.1;
 }
 
 .hero .lead {
-    max-width: 46ch;
+    max-width: 48ch;
     margin: 1.25rem 0 1.75rem;
-    font-size: 1.125rem;
+    font-size: 1.1rem;
     color: var(--steel);
+}
+
+.hero-folder-preview {
+    box-shadow: var(--shadow-md);
 }
 
 .file-list {
@@ -242,27 +341,122 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .features {
-    padding-bottom: 4rem;
-}
-
-.feature {
     padding-top: 1rem;
-    border-top: 2px solid var(--ink);
+    padding-bottom: 4.5rem;
 }
 
-.feature i {
-    font-size: 1.4rem;
+.feature-card {
+    height: 100%;
+    padding: 1.5rem;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--ink);
+    border-radius: 0.65rem;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-top-color 0.16s ease;
+}
+
+.feature-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-top-color: var(--brand);
+}
+
+.feature-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 0.55rem;
+    background: var(--brand-soft);
     color: var(--brand);
+    font-size: 1.25rem;
+    margin-bottom: 0.85rem;
 }
 
-.feature h2 {
-    margin: 0.5rem 0 0.35rem;
-    font-size: 1.1rem;
+.feature-card h2 {
+    margin: 0 0 0.45rem;
+    font-size: 1.05rem;
 }
 
-.feature p {
-    max-width: 36ch;
+.feature-card p {
     margin: 0;
+    color: var(--steel);
+    font-size: 0.9rem;
+}
+
+/* ---------- Kullanıcı Özet Kartları (KPI) ---------- */
+.user-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+}
+
+@media (min-width: 992px) {
+    .user-stat-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+.user-stat-card {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 1.15rem 1.25rem;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 0.65rem;
+    box-shadow: var(--shadow-sm);
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.user-stat-card:hover {
+    border-color: var(--brand);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-md);
+    color: inherit;
+}
+
+.user-stat-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.6rem;
+    background: var(--brand-soft);
+    color: var(--brand);
+    font-size: 1.3rem;
+    flex: none;
+}
+
+.user-stat-icon.is-amber {
+    background: #fdf4dc;
+    color: #b47d11;
+}
+
+.user-stat-icon.is-blue {
+    background: #e2f1fb;
+    color: #0b5d8a;
+}
+
+.user-stat-icon.is-ink {
+    background: #e6ecea;
+    color: var(--ink);
+}
+
+.user-stat-value {
+    font-size: 1.55rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.user-stat-label {
+    font-size: 0.8125rem;
     color: var(--steel);
 }
 
@@ -271,22 +465,21 @@ h1, h2, h3, h4, h5, h6 {
     padding: 3rem 0 4rem;
 }
 
-/* Hareketi azaltmayı tercih eden kullanıcılar için animasyonları kapat */
-@media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-        animation: none !important;
-        transition: none !important;
-        scroll-behavior: auto !important;
-    }
+.auth-hint-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.8125rem;
+    color: var(--steel);
 }
 
-/* ==========================================================================
-   Liste, form ve sayfa yardımcıları (Faz 2)
-   ========================================================================== */
-
+/* ---------- Sayfa düzeni & filtre çubuğu ---------- */
 .page-wrap {
     padding-top: 2rem;
-    padding-bottom: 3rem;
+    padding-bottom: 3.5rem;
 }
 
 .page-head {
@@ -300,19 +493,12 @@ h1, h2, h3, h4, h5, h6 {
 
 .page-title {
     margin: 0 0 0.25rem;
-    font-size: 1.5rem;
+    font-size: 1.55rem;
 }
 
 .page-sub {
     margin: 0;
     color: var(--steel);
-}
-
-/* Üst menüde bulunulan sayfa: altında klasör sekmesi sarısı çizgi */
-.navbar .nav-link.active {
-    font-weight: 600;
-    color: var(--ink);
-    box-shadow: inset 0 -2px 0 var(--tab);
 }
 
 /* Arama / filtre çubuğu */
@@ -329,16 +515,203 @@ h1, h2, h3, h4, h5, h6 {
 .filter-bar .form-control,
 .filter-bar .form-select {
     width: auto;
-    min-width: 10rem;
+    min-width: 9.5rem;
 }
 
 .filter-bar input[type="search"] {
-    flex: 1 1 14rem;
+    flex: 1 1 13rem;
 }
 
-/* Kota / kullanım çubuğu */
+/* ---------- Dosya kart görünümü (Grid View) ---------- */
+.file-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14.5rem, 1fr));
+    gap: 1rem;
+    padding: 1.25rem;
+}
+
+.file-card {
+    display: flex;
+    flex-direction: column;
+    padding: 1rem;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 0.6rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.file-card:hover {
+    border-color: var(--brand);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+}
+
+.file-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.65rem;
+}
+
+.file-card-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 0.55rem;
+    background: var(--paper);
+    color: var(--steel);
+    font-size: 1.4rem;
+}
+
+.file-card-icon.is-folder {
+    background: #fdf4dc;
+    color: var(--tab);
+}
+
+.file-card-title {
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-bottom: 0.2rem;
+}
+
+.file-card-title:hover {
+    color: var(--brand);
+}
+
+.file-card-meta {
+    font-size: 0.8rem;
+    color: var(--steel);
+    margin-bottom: 0.75rem;
+}
+
+.file-card-actions {
+    margin-top: auto;
+    padding-top: 0.65rem;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem;
+}
+
+/* ---------- Sürükle-bırak dosya yükleme alanı ---------- */
+.dropzone {
+    position: relative;
+    padding: 1.75rem 1.25rem;
+    text-align: center;
+    background: var(--paper);
+    border: 2px dashed #b5c6c2;
+    border-radius: 0.65rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.dropzone:hover,
+.dropzone.is-dragover {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+}
+
+.dropzone i {
+    font-size: 2rem;
+    color: var(--brand);
+    display: block;
+    margin-bottom: 0.35rem;
+}
+
+.dropzone-file-list {
+    list-style: none;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    max-height: 11rem;
+    overflow-y: auto;
+}
+
+.dropzone-file-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.4rem 0.65rem;
+    margin-top: 0.35rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 0.4rem;
+    font-size: 0.85rem;
+}
+
+/* ---------- Önizleme kutusu ---------- */
+.preview-stage {
+    min-height: 20rem;
+    background: #101e1d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.preview-stage img {
+    max-width: 100%;
+    max-height: 70vh;
+    object-fit: contain;
+}
+
+.preview-stage iframe {
+    width: 100%;
+    height: 70vh;
+    border: 0;
+    background: #fff;
+}
+
+/* ---------- Sekme çubuğu (Paylaşımlar vb.) ---------- */
+.portal-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+}
+
+.portal-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--steel);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 0.55rem;
+    text-decoration: none;
+    transition: all 0.15s ease;
+}
+
+.portal-tab:hover {
+    color: var(--ink);
+    border-color: var(--brand);
+}
+
+.portal-tab.active {
+    color: #fff;
+    background: var(--brand);
+    border-color: var(--brand);
+}
+
+.portal-tab.active .chip {
+    background: rgba(255, 255, 255, 0.2);
+    color: #fff;
+}
+
+/* ---------- Kota / kullanım çubuğu ---------- */
 .usage {
-    height: 0.4rem;
+    height: 0.45rem;
     margin: 0.25rem 0;
     overflow: hidden;
     background: #e4ebe9;
@@ -347,8 +720,29 @@ h1, h2, h3, h4, h5, h6 {
 
 .usage-bar {
     height: 100%;
-    background: var(--brand);
+    background: linear-gradient(90deg, var(--brand) 0%, #14968c 100%);
     border-radius: 999px;
+    transition: width 0.3s ease;
+}
+
+.storage-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
+    padding: 0.85rem 1.1rem;
+    margin-bottom: 1.25rem;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 0.6rem;
+    font-size: 0.875rem;
+    color: var(--steel);
+}
+
+.storage-card .usage {
+    width: 14rem;
+    margin: 0;
 }
 
 .storage-note {
@@ -364,6 +758,21 @@ h1, h2, h3, h4, h5, h6 {
 .storage-note .usage {
     width: 12rem;
     margin: 0;
+}
+
+/* ---------- Profil başlık kartı ---------- */
+.profile-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.25rem;
+    padding: 1.35rem 1.5rem;
+    margin-bottom: 1.5rem;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--brand);
+    border-radius: 0.65rem;
+    box-shadow: var(--shadow-sm);
 }
 
 /* Sayfalama */
@@ -458,5 +867,14 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .form-panel {
-    max-width: 42rem;
+    max-width: 44rem;
+}
+
+/* Hareketi azaltmayı tercih eden kullanıcılar için animasyonları kapat */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
 }

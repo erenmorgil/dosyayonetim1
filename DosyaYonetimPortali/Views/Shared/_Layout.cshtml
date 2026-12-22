@@ -6,6 +6,7 @@
     bool Is(string name) => controller.Equals(name, StringComparison.OrdinalIgnoreCase);
     var isTrash = Is("MyFiles") && currentAction.Equals("Trash", StringComparison.OrdinalIgnoreCase);
     var isMyFiles = Is("MyFiles") && !isTrash;
+    var isActivity = Is("Account") && currentAction.Equals("Activity", StringComparison.OrdinalIgnoreCase);
 }
 <!DOCTYPE html>
 <html lang="tr">
@@ -38,65 +39,93 @@
                 </button>
 
                 <div class="collapse navbar-collapse" id="siteNav">
-                    <ul class="navbar-nav me-auto">
+                    <ul class="navbar-nav me-auto gap-lg-1">
                         <li class="nav-item">
-                            <a class="nav-link @(Is("Home") ? "active" : "")" asp-area="" asp-controller="Home" asp-action="Index">Ana sayfa</a>
+                            <a class="nav-link @(Is("Home") ? "active" : "")" asp-area="" asp-controller="Home" asp-action="Index">
+                                <i class="bi bi-house-door"></i> Ana sayfa
+                            </a>
                         </li>
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <a class="nav-link @(isMyFiles ? "active" : "")" asp-area="" asp-controller="MyFiles" asp-action="Index">Dosyalarım</a>
+                                <a class="nav-link @(isMyFiles ? "active" : "")" asp-area="" asp-controller="MyFiles" asp-action="Index">
+                                    <i class="bi bi-folder2"></i> Dosyalarım
+                                </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link @(Is("SharedWithMe") ? "active" : "")" asp-area="" asp-controller="SharedWithMe" asp-action="Index">Benimle paylaşılanlar</a>
+                                <a class="nav-link @(Is("SharedWithMe") ? "active" : "")" asp-area="" asp-controller="SharedWithMe" asp-action="Index">
+                                    <i class="bi bi-people"></i> Paylaşımlar
+                                </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link @(isTrash ? "active" : "")" asp-area="" asp-controller="MyFiles" asp-action="Trash">Çöp kutusu</a>
+                                <a class="nav-link @(isTrash ? "active" : "")" asp-area="" asp-controller="MyFiles" asp-action="Trash">
+                                    <i class="bi bi-trash3"></i> Çöp kutusu
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(isActivity ? "active" : "")" asp-area="" asp-controller="Account" asp-action="Activity">
+                                    <i class="bi bi-clock-history"></i> Etkinliklerim
+                                </a>
                             </li>
                         }
                     </ul>
 
                     @if (User.Identity?.IsAuthenticated == true)
                     {
-                        <div class="dropdown">
-                            <button class="btn btn-outline-primary btn-sm dropdown-toggle" type="button"
-                                    data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="bi bi-person-circle"></i> @User.Identity?.Name
-                            </button>
-                            <ul class="dropdown-menu dropdown-menu-end">
-                                <li>
-                                    <a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="Profile">
-                                        <i class="bi bi-person"></i> Profilim
-                                    </a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="ChangePassword">
-                                        <i class="bi bi-key"></i> Şifre değiştir
-                                    </a>
-                                </li>
-                                @if (User.IsInRole(RoleNames.Admin))
-                                {
-                                    <li><hr class="dropdown-divider" /></li>
+                        <div class="d-flex align-items-center gap-2 mt-2 mt-lg-0">
+                            @if (User.IsInRole(RoleNames.Admin))
+                            {
+                                <a class="btn btn-outline-secondary btn-sm" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                                    <i class="bi bi-speedometer2"></i> Yönetim
+                                </a>
+                            }
+
+                            <div class="dropdown">
+                                <button class="btn btn-outline-primary btn-sm dropdown-toggle d-inline-flex align-items-center gap-2" type="button"
+                                        data-bs-toggle="dropdown" aria-expanded="false">
+                                    <span class="avatar-badge avatar-sm" aria-hidden="true">@User.GetInitials()</span>
+                                    <span>@User.GetFullName()</span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
                                     <li>
-                                        <a class="dropdown-item" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
-                                            <i class="bi bi-speedometer2"></i> Yönetim paneli
+                                        <a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="Profile">
+                                            <i class="bi bi-person"></i> Profilim
                                         </a>
                                     </li>
-                                }
-                                <li><hr class="dropdown-divider" /></li>
-                                <li>
-                                    <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
-                                        <button type="submit" class="dropdown-item">
-                                            <i class="bi bi-box-arrow-right"></i> Çıkış yap
-                                        </button>
-                                    </form>
-                                </li>
-                            </ul>
+                                    <li>
+                                        <a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="Activity">
+                                            <i class="bi bi-clock-history"></i> Etkinlik geçmişim
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="ChangePassword">
+                                            <i class="bi bi-key"></i> Şifre değiştir
+                                        </a>
+                                    </li>
+                                    @if (User.IsInRole(RoleNames.Admin))
+                                    {
+                                        <li><hr class="dropdown-divider" /></li>
+                                        <li>
+                                            <a class="dropdown-item" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                                                <i class="bi bi-speedometer2"></i> Yönetim paneli
+                                            </a>
+                                        </li>
+                                    }
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                                            <button type="submit" class="dropdown-item">
+                                                <i class="bi bi-box-arrow-right"></i> Çıkış yap
+                                            </button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
                         </div>
                     }
                     else
                     {
-                        <div class="d-flex gap-2">
+                        <div class="d-flex gap-2 mt-2 mt-lg-0">
                             <a class="btn btn-outline-primary btn-sm" asp-area="" asp-controller="Account" asp-action="Login">Giriş yap</a>
                             <a class="btn btn-primary btn-sm" asp-area="" asp-controller="Account" asp-action="Register">Üye ol</a>
                         </div>
@@ -111,7 +140,7 @@
         {
             <div class="container pt-3">
                 <div class="alert alert-success alert-dismissible fade show mb-0" role="alert">
-                    @success
+                    <i class="bi bi-check-circle me-1"></i> @success
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
                 </div>
             </div>
@@ -120,7 +149,7 @@
         {
             <div class="container pt-3">
                 <div class="alert alert-danger alert-dismissible fade show mb-0" role="alert">
-                    @error
+                    <i class="bi bi-exclamation-triangle me-1"></i> @error
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
                 </div>
             </div>
@@ -132,9 +161,32 @@
     <footer class="site-footer">
         <div class="container d-flex flex-wrap justify-content-between gap-2">
             <span>© @DateTime.Now.Year Dosya Portalı</span>
-            <span>ASP.NET Core MVC ile geliştirildi</span>
+            <span>ASP.NET Core MVC · Identity · SignalR</span>
         </div>
     </footer>
+
+    @* Sayfa içi hızlı önizleme penceresi *@
+    <div class="modal fade" id="filePreviewModal" tabindex="-1" aria-labelledby="previewModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header py-2">
+                    <h2 class="modal-title fs-6 text-truncate me-3" id="previewModalTitle">Önizleme</h2>
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <a id="previewOpenTab" href="#" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-box-arrow-up-right"></i> Yeni sekme
+                        </a>
+                        <a id="previewDownload" href="#" class="btn btn-primary btn-sm">
+                            <i class="bi bi-download"></i> İndir
+                        </a>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                    </div>
+                </div>
+                <div class="modal-body p-0">
+                    <div class="preview-stage" id="previewModalStage"></div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastHost" aria-live="polite" aria-atomic="true"></div>
 

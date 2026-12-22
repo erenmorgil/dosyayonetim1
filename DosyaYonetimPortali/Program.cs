@@ -1,12 +1,14 @@
 using System.Globalization;
-using System.Security.Claims;
 using DosyaYonetimPortali.Data;
 using DosyaYonetimPortali.Helpers;
+using DosyaYonetimPortali.Hubs;
+using DosyaYonetimPortali.Identity;
 using DosyaYonetimPortali.Mapping;
+using DosyaYonetimPortali.Models;
 using DosyaYonetimPortali.Repositories;
 using DosyaYonetimPortali.Services;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,59 +26,95 @@ builder.Services.AddControllersWithViews(options =>
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Repository + Unit of Work: controller'lar yalnızca IUnitOfWork'e bağımlıdır.
-builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
-
-// AutoMapper: Model → ViewModel kopyalama kuralları Mapping/MappingProfile.cs içindedir.
-builder.Services.AddAutoMapper(typeof(MappingProfile));
-
-// Uygulama servisleri
-builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<IActivityLogger, ActivityLogger>();       // etkinlik günlüğü
-builder.Services.AddScoped<IFileAccessService, FileAccessService>(); // dosya erişim yetkisi (sahip / paylaşım)
-builder.Services.AddSingleton<IFileStorageService, FileStorageService>(); // dosyaların diske yazılması
-
-// Cookie tabanlı kimlik doğrulama
+// ASP.NET Core Identity (Üyelik, Şifre Politikası, Kilitleme, Rol Yönetimi)
 builder.Services
-    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(options =>
+    .AddIdentity<AppUser, AppRole>(options =>
     {
-        options.Cookie.Name = "DosyaPortali.Auth";
-        options.Cookie.HttpOnly = true;                       // JavaScript çereze erişemez
-        options.Cookie.SameSite = SameSiteMode.Lax;
-        options.LoginPath = "/Account/Login";                 // giriş yapmamış kullanıcı buraya yönlenir
-        options.LogoutPath = "/Account/Logout";
-        options.AccessDeniedPath = "/Account/AccessDenied";   // rolü uymayan kullanıcı buraya yönlenir
-        options.ExpireTimeSpan = TimeSpan.FromHours(8);
-        options.SlidingExpiration = true;
+        options.User.RequireUniqueEmail = true;
 
-        // Her istekte çerezdeki bilgi veritabanıyla karşılaştırılır:
-        // hesap pasife alınmışsa ya da rolü değişmişse oturum kapanır ve kullanıcı yeniden giriş yapar.
-        options.Events.OnValidatePrincipal = async context =>
+        options.Password.RequiredLength = 8;
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+
+        options.Lockout.AllowedForNewUsers = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+
+        options.SignIn.RequireConfirmedAccount = false;
+    })
+    .AddEntityFrameworkStores<AppDbContext>()
+    .AddDefaultTokenProviders()
+    .AddErrorDescriber<TurkishIdentityErrorDescriber>()
+    .AddClaimsPrincipalFactory<AppUserClaimsPrincipalFactory>();
+
+// Güvenlik damgası (rol veya durum değiştiğinde oturumun yenilenmesi / sonlandırılması)
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+{
+    options.ValidationInterval = TimeSpan.FromSeconds(15);
+});
+
+// Identity oturum çerezi ayarları
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.Name = "DosyaPortali.Auth";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.LoginPath = "/Account/Login";
+    options.LogoutPath = "/Account/Logout";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.SlidingExpiration = true;
+
+    // Standart SecurityStamp denetimine ek olarak hesabın aktifliğini (IsActive) doğrular:
+    // pasife alınan kullanıcı bir sonraki istekte otomatik olarak oturumdan çıkarılır.
+    var originalValidate = options.Events.OnValidatePrincipal;
+    options.Events.OnValidatePrincipal = async context =>
+    {
+        if (originalValidate is not null)
+            await originalValidate(context);
+
+        if (context.Principal is null)
+            return;
+
+        var userId = context.Principal.GetUserId();
+        if (userId is int id)
         {
-            var valid = false;
+            var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+            var isActive = await db.Users.AsNoTracking()
+                .Where(u => u.Id == id)
+                .Select(u => u.IsActive)
+                .FirstOrDefaultAsync();
 
-            if (context.Principal?.GetUserId() is int userId)
-            {
-                var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
-
-                var roleName = await db.Users.AsNoTracking()
-                    .Where(u => u.Id == userId && u.IsActive)
-                    .Select(u => u.Role.Name)
-                    .FirstOrDefaultAsync();
-
-                valid = roleName is not null && roleName == context.Principal.FindFirst(ClaimTypes.Role)?.Value;
-            }
-
-            if (!valid)
+            if (!isActive)
             {
                 context.RejectPrincipal();
-                await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
             }
-        };
-    });
+        }
+    };
+});
 
 builder.Services.AddAuthorization();
+
+// SignalR (Yönetici paneli gerçek zamanlı bildirim ve canlı istatistikler)
+builder.Services.AddSignalR();
+
+// Repository + Unit of Work
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+// AutoMapper: Model → ViewModel eşleme kuralları Mapping/MappingProfile.cs içindedir.
+builder.Services.AddAutoMapper(typeof(MappingProfile));
+
+// Uygulama ve SignalR servisleri
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<IOnlineAdminTracker, OnlineAdminTracker>();
+builder.Services.AddScoped<IAdminStatsService, AdminStatsService>();
+builder.Services.AddScoped<IAdminRealtimeNotifier, AdminRealtimeNotifier>();
+builder.Services.AddScoped<IActivityLogger, ActivityLogger>();
+builder.Services.AddScoped<IFileAccessService, FileAccessService>();
+builder.Services.AddSingleton<IFileStorageService, FileStorageService>();
 
 var app = builder.Build();
 
@@ -90,12 +128,12 @@ using (var scope = app.Services.CreateScope())
     try
     {
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        db.Database.Migrate();
-        DbSeeder.Seed(db, app.Configuration, app.Environment.IsDevelopment());
+        await db.Database.MigrateAsync();
+        await DbSeeder.SeedAsync(scope.ServiceProvider, app.Configuration, app.Environment.IsDevelopment());
     }
     catch (Exception ex)
     {
-        app.Logger.LogError(ex, "Veritabanı hazırlanamadı. 'Add-Migration InitialCreate' ve 'Update-Database' komutlarını çalıştırdınız mı?");
+        app.Logger.LogError(ex, "Veritabanı hazırlanamadı. 'Update-Database' komutunu çalıştırdınız mı?");
     }
 }
 
@@ -122,8 +160,10 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 });
 
 app.UseRouting();
-app.UseAuthentication();   // "Kimsin?"  (çerezi okur)
-app.UseAuthorization();    // "Bu sayfaya girebilir misin?"  (rol kontrolü)
+app.UseAuthentication();   // "Kimsin?" (ASP.NET Core Identity çerezini okur)
+app.UseAuthorization();    // "Bu sayfaya girebilir misin?" (rol kontrolü)
+
+app.MapHub<AdminHub>("/hubs/admin");
 
 app.MapControllerRoute(
     name: "areas",
@@ -134,3 +174,5 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();
+
+public partial class Program { }

@@ -29,6 +29,11 @@ public static class ActivityActions
     public const string UserActivated = "UserActivated";
     public const string UserDeactivated = "UserDeactivated";
 
+    public const string RoleCreated = "RoleCreated";
+    public const string RoleUpdated = "RoleUpdated";
+    public const string RoleDeleted = "RoleDeleted";
+    public const string UserRolesUpdated = "UserRolesUpdated";
+
     public const string CategoryCreated = "CategoryCreated";
     public const string CategoryUpdated = "CategoryUpdated";
     public const string CategoryDeleted = "CategoryDeleted";
@@ -55,6 +60,10 @@ public static class ActivityActions
         [UserUpdated] = "Kullanıcı güncelleme",
         [UserActivated] = "Hesap aktifleştirme",
         [UserDeactivated] = "Hesap pasife alma",
+        [RoleCreated] = "Rol oluşturma",
+        [RoleUpdated] = "Rol güncelleme",
+        [RoleDeleted] = "Rol silme",
+        [UserRolesUpdated] = "Yetki güncelleme",
         [CategoryCreated] = "Kategori ekleme",
         [CategoryUpdated] = "Kategori güncelleme",
         [CategoryDeleted] = "Kategori silme"
@@ -66,8 +75,8 @@ public static class ActivityActions
     public static string Css(string action) => action switch
     {
         Login or Register or FileRestored or UserActivated => "chip-ok",
-        FileUploaded or FileShared or UserCreated or CategoryCreated or FolderCreated => "chip-info",
-        FileDeleted or FilePurged or FolderDeleted or FileUnshared or UserDeactivated or CategoryDeleted => "chip-warn",
+        FileUploaded or FileShared or UserCreated or CategoryCreated or FolderCreated or RoleCreated or UserRolesUpdated => "chip-info",
+        FileDeleted or FilePurged or FolderDeleted or FileUnshared or UserDeactivated or CategoryDeleted or RoleDeleted => "chip-warn",
         _ => string.Empty
     };
 }

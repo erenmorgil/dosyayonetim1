@@ -7,33 +7,43 @@
     <div class="row justify-content-center">
         <div class="col-md-8 col-lg-5">
             <section class="folder">
-                <h1 class="folder-tab">Üye ol</h1>
+                <h1 class="folder-tab"><i class="bi bi-person-plus me-1"></i> Üye ol</h1>
                 <div class="folder-body p-4">
                     <form asp-action="Register" method="post">
                         <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
 
                         <div class="mb-3">
                             <label asp-for="FullName" class="form-label"></label>
-                            <input asp-for="FullName" class="form-control" autocomplete="name" autofocus />
+                            <input asp-for="FullName" class="form-control" autocomplete="name" placeholder="Adınız Soyadınız" autofocus />
                             <span asp-validation-for="FullName" class="text-danger small"></span>
                         </div>
 
                         <div class="mb-3">
                             <label asp-for="Email" class="form-label"></label>
-                            <input asp-for="Email" class="form-control" autocomplete="username" />
+                            <input asp-for="Email" class="form-control" autocomplete="username" placeholder="ornek@eposta.com" />
                             <span asp-validation-for="Email" class="text-danger small"></span>
                         </div>
 
                         <div class="mb-3">
                             <label asp-for="Password" class="form-label"></label>
-                            <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                            <div class="input-group">
+                                <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                                <button type="button" class="btn btn-outline-secondary js-toggle-password" aria-label="Şifreyi göster">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
                             <div class="form-text">En az 8 karakter; en az bir harf ve bir rakam içermeli.</div>
                             <span asp-validation-for="Password" class="text-danger small"></span>
                         </div>
 
                         <div class="mb-4">
                             <label asp-for="ConfirmPassword" class="form-label"></label>
-                            <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                            <div class="input-group">
+                                <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                                <button type="button" class="btn btn-outline-secondary js-toggle-password" aria-label="Şifreyi göster">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
                             <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
                         </div>
 
@@ -43,6 +53,10 @@
                     <p class="text-body-secondary mt-3 mb-0">
                         Zaten üye misiniz? <a asp-action="Login">Giriş yapın</a>.
                     </p>
+
+                    <div class="auth-hint-strip">
+                        <span><i class="bi bi-hdd me-1"></i> Yeni üyelere 1 GB depolama kotası tanımlanır</span>
+                    </div>
                 </div>
             </section>
         </div>

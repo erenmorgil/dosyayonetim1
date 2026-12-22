@@ -37,7 +37,7 @@ public class FilesController : AdminControllerBase
             .Where(f => f.IsDeleted == trash);
 
         if (term is not null)
-            query = query.Where(f => f.OriginalName.Contains(term) || f.Owner.FullName.Contains(term) || f.Owner.Email.Contains(term));
+            query = query.Where(f => f.OriginalName.Contains(term) || f.Owner.FullName.Contains(term) || (f.Owner.Email != null && f.Owner.Email.Contains(term)));
 
         if (categoryId is not null)
             query = query.Where(f => f.CategoryId == categoryId);
@@ -83,7 +83,7 @@ public class FilesController : AdminControllerBase
                 SizeBytes = f.SizeBytes,
                 Description = f.Description,
                 OwnerName = f.Owner.FullName,
-                OwnerEmail = f.Owner.Email,
+                OwnerEmail = f.Owner.Email ?? string.Empty,
                 CategoryId = f.CategoryId,
                 CategoryName = f.Category != null ? f.Category.Name : null,
                 FolderName = f.Folder != null ? f.Folder.Name : null,
@@ -104,7 +104,7 @@ public class FilesController : AdminControllerBase
             {
                 Id = p.Id,
                 UserName = p.SharedWithUser.FullName,
-                Email = p.SharedWithUser.Email,
+                Email = p.SharedWithUser.Email ?? string.Empty,
                 AccessLevel = p.AccessLevel,
                 ExpiresAt = p.ExpiresAt,
                 SharedAt = p.CreatedAt

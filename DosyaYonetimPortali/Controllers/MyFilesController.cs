@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore;
 namespace DosyaYonetimPortali.Controllers;
 
 /// <summary>
-/// Üyenin kendi dosya ve klasörleri: listeleme, yükleme, indirme, düzenleme, silme (çöp kutusu) ve paylaşma.
-/// Her işlemde dosyanın/klasörün giriş yapan kullanıcıya ait olduğu (veya paylaşıldığı) kontrol edilir.
+/// Üyenin kendi dosya ve klasörleri: listeleme, filtreleme, sıralama, detay görüntüleme,
+/// yükleme, klasöre taşıma, indirme, önizleme, düzenleme, çöp kutusu ve paylaşma.
 /// </summary>
 [Authorize]
 public class MyFilesController : Controller
@@ -34,10 +34,11 @@ public class MyFilesController : Controller
 
     // ======================= Listeleme =======================
 
-    public async Task<IActionResult> Index(int? folderId, string? q)
+    public async Task<IActionResult> Index(int? folderId, string? q, int? categoryId, string? sort)
     {
         var userId = CurrentUserId;
         var search = string.IsNullOrWhiteSpace(q) ? null : q.Trim();
+        var filtering = search is not null || categoryId is not null;
 
         Folder? current = null;
         if (folderId is int fid)
@@ -52,15 +53,22 @@ public class MyFilesController : Controller
 
         if (search is not null)
         {
-            // Arama tüm klasörlerde yapılır
             foldersQuery = foldersQuery.Where(f => f.Name.Contains(search));
-            filesQuery = filesQuery.Where(f => f.OriginalName.Contains(search));
+            filesQuery = filesQuery.Where(f => f.OriginalName.Contains(search) || (f.Description != null && f.Description.Contains(search)));
         }
-        else
+        else if (categoryId is null)
         {
             foldersQuery = foldersQuery.Where(f => f.ParentFolderId == folderId);
             filesQuery = filesQuery.Where(f => f.FolderId == folderId);
         }
+        else
+        {
+            // Kategori filtresi aktifken tüm klasörlerdeki ilgili dosyalar gösterilir
+            foldersQuery = foldersQuery.Where(_ => false);
+        }
+
+        if (categoryId is int cid)
+            filesQuery = filesQuery.Where(f => f.CategoryId == cid);
 
         var folders = await foldersQuery
             .OrderBy(f => f.Name)
@@ -73,25 +81,35 @@ public class MyFilesController : Controller
             })
             .ToListAsync();
 
-        var files = await filesQuery
-            .OrderBy(f => f.OriginalName)
+        var orderedFiles = sort switch
+        {
+            "newest" => filesQuery.OrderByDescending(f => f.CreatedAt),
+            "oldest" => filesQuery.OrderBy(f => f.CreatedAt),
+            "largest" => filesQuery.OrderByDescending(f => f.SizeBytes),
+            "smallest" => filesQuery.OrderBy(f => f.SizeBytes),
+            _ => filesQuery.OrderBy(f => f.OriginalName)
+        };
+
+        var files = await orderedFiles
             .Select(f => new FileItemViewModel
             {
                 Id = f.Id,
                 Name = f.OriginalName,
                 ContentType = f.ContentType,
                 SizeBytes = f.SizeBytes,
+                FolderId = f.FolderId,
                 CategoryId = f.CategoryId,
                 CategoryName = f.Category != null ? f.Category.Name : null,
                 Description = f.Description,
                 CreatedAt = f.CreatedAt,
-                ShareCount = f.Permissions.Count()
+                ShareCount = f.Permissions.Count(),
+                DownloadCount = f.DownloadCount
             })
             .ToListAsync();
 
         // Konum çubuğu (Dosyalarım / Proje / 2026 ...)
         var breadcrumb = new List<BreadcrumbItem>();
-        if (search is null)
+        if (!filtering)
         {
             var cursor = current;
             for (var depth = 0; cursor is not null && depth < 50; depth++)
@@ -110,13 +128,66 @@ public class MyFilesController : Controller
             CurrentFolderId = current?.Id,
             CurrentFolderName = current?.Name,
             Search = search,
+            CategoryId = categoryId,
+            Sort = sort,
             Breadcrumb = breadcrumb,
             Folders = folders,
             Files = files,
-            Categories = await GetCategoryOptionsAsync(),
+            Categories = await GetCategoryOptionsAsync(categoryId),
+            AllFolders = await GetFolderOptionsAsync(userId, current?.Id),
             UsedBytes = await _uow.Files.GetUsedBytesAsync(userId),
             QuotaBytes = user?.StorageQuotaBytes ?? 0,
             MaxFileSizeBytes = _storage.MaxFileSizeBytes
+        };
+
+        return View(model);
+    }
+
+    // ======================= Dosya Ayrıntısı =======================
+
+    [HttpGet]
+    public async Task<IActionResult> Details(int id)
+    {
+        var userId = CurrentUserId;
+        var file = await _uow.Files.Query().AsNoTracking()
+            .Include(f => f.Category)
+            .FirstOrDefaultAsync(f => f.Id == id && f.OwnerId == userId);
+
+        if (file is null)
+            return NotFound();
+
+        var shares = await _uow.Permissions.Query().AsNoTracking()
+            .Where(p => p.StoredFileId == id)
+            .OrderBy(p => p.SharedWithUser.FullName)
+            .Select(p => new ShareItemViewModel
+            {
+                Id = p.Id,
+                UserName = p.SharedWithUser.FullName,
+                Email = p.SharedWithUser.Email ?? string.Empty,
+                AccessLevel = p.AccessLevel,
+                ExpiresAt = p.ExpiresAt,
+                SharedAt = p.CreatedAt
+            })
+            .ToListAsync();
+
+        var folderPath = await BuildFolderPathAsync(file.FolderId, userId);
+
+        var model = new UserFileDetailsViewModel
+        {
+            Id = file.Id,
+            Name = file.OriginalName,
+            ContentType = file.ContentType,
+            SizeBytes = file.SizeBytes,
+            Description = file.Description,
+            FolderId = file.FolderId,
+            FolderPath = folderPath,
+            CategoryId = file.CategoryId,
+            CategoryName = file.Category?.Name,
+            CreatedAt = file.CreatedAt,
+            DownloadCount = file.DownloadCount,
+            Shares = shares,
+            Categories = await GetCategoryOptionsAsync(file.CategoryId),
+            AllFolders = await GetFolderOptionsAsync(userId, file.FolderId)
         };
 
         return View(model);
@@ -158,7 +229,6 @@ public class MyFilesController : Controller
         {
             foreach (var file in files)
             {
-                // Tarayıcının gönderdiği yol bilgisi atılır, yalnızca dosya adı kalır
                 var displayName = Path.GetFileName(file.FileName);
                 if (string.IsNullOrWhiteSpace(displayName)) displayName = "adsiz-dosya";
                 if (displayName.Length > 255) displayName = displayName[..255];
@@ -169,8 +239,6 @@ public class MyFilesController : Controller
                 if (used + file.Length > user.StorageQuotaBytes) { problems.Add($"{displayName}: depolama kotanız yetersiz."); continue; }
 
                 var contentType = _storage.GetContentType(displayName);
-
-                // Kategori seçilmediyse dosya türüne göre otomatik belirlenir
                 var guessedName = GuessCategoryName(contentType);
                 var assignedCategoryId = categoryId ?? categories.FirstOrDefault(c => c.Name == guessedName)?.Id;
 
@@ -198,7 +266,6 @@ public class MyFilesController : Controller
         }
         catch
         {
-            // Veritabanına yazılamadıysa diskte yetim dosya kalmasın
             foreach (var name in savedNames)
                 _storage.Delete(name);
 
@@ -287,7 +354,6 @@ public class MyFilesController : Controller
         if (folder is null)
             return NotFound();
 
-        // Silinmiş (çöp kutusundaki) kayıtlar global filtre nedeniyle sayılmaz.
         var hasContent = await _uow.Files.AnyAsync(f => f.FolderId == id)
                          || await _uow.Folders.AnyAsync(f => f.ParentFolderId == id);
 
@@ -308,28 +374,46 @@ public class MyFilesController : Controller
     // ======================= Dosya işlemleri =======================
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> EditFile(int id, string? name, int? categoryId, string? description, int? folderId)
+    public async Task<IActionResult> EditFile(int id, string? name, int? categoryId, int? targetFolderId, string? description, int? folderId, string? returnTo)
     {
         var userId = CurrentUserId;
         var file = await _uow.Files.FirstOrDefaultAsync(f => f.Id == id && f.OwnerId == userId);
         if (file is null)
             return NotFound();
 
+        IActionResult RedirectBack() => returnTo == "details"
+            ? RedirectToAction(nameof(Details), new { id })
+            : RedirectToAction(nameof(Index), new { folderId });
+
         name = name?.Trim();
         if (string.IsNullOrEmpty(name) || name.Length > 255 || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
         {
             TempData["Error"] = "Geçerli bir dosya adı girin (en fazla 255 karakter; \\ / : * ? \" < > | içermemeli).";
-            return RedirectToAction(nameof(Index), new { folderId });
+            return RedirectBack();
         }
 
         if (_storage.IsBlockedExtension(name))
         {
             TempData["Error"] = "Bu dosya uzantısına izin verilmiyor.";
-            return RedirectToAction(nameof(Index), new { folderId });
+            return RedirectBack();
         }
 
         if (categoryId is int cid && !await _uow.Categories.AnyAsync(c => c.Id == cid))
             categoryId = null;
+
+        if (targetFolderId is int tfid)
+        {
+            if (!await _uow.Folders.AnyAsync(f => f.Id == tfid && f.OwnerId == userId))
+            {
+                TempData["Error"] = "Seçilen hedef klasör bulunamadı.";
+                return RedirectBack();
+            }
+            file.FolderId = tfid;
+        }
+        else if (Request.Form.ContainsKey(nameof(targetFolderId)))
+        {
+            file.FolderId = null;
+        }
 
         var note = description?.Trim();
         if (note is { Length: > 500 })
@@ -344,7 +428,7 @@ public class MyFilesController : Controller
         await _logger.LogAsync(ActivityActions.FileUpdated, nameof(StoredFile), file.Id, file.OriginalName);
 
         TempData["Success"] = "Dosya bilgileri güncellendi.";
-        return RedirectToAction(nameof(Index), new { folderId });
+        return RedirectBack();
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -355,7 +439,6 @@ public class MyFilesController : Controller
         if (file is null)
             return NotFound();
 
-        // Soft delete: kayıt silinmez, çöp kutusuna taşınır
         file.IsDeleted = true;
         file.DeletedAt = DateTime.UtcNow;
         await _uow.SaveChangesAsync();
@@ -365,7 +448,6 @@ public class MyFilesController : Controller
         return RedirectToAction(nameof(Index), new { folderId });
     }
 
-    // Sahibi veya "indirme" izni olan üye indirebilir.
     public async Task<IActionResult> Download(int id)
     {
         var file = await _uow.Files.GetByIdAsync(id);
@@ -389,7 +471,6 @@ public class MyFilesController : Controller
         return File(stream, file.ContentType, file.OriginalName);
     }
 
-    // Tarayıcıda gösterme (resim, PDF, düz metin). Sahibi veya en az "görüntüleme" izni olan üye açabilir.
     public async Task<IActionResult> Preview(int id)
     {
         var file = await _uow.Files.GetByIdAsync(id);
@@ -410,7 +491,7 @@ public class MyFilesController : Controller
             return NotFound();
 
         Response.Headers["X-Content-Type-Options"] = "nosniff";
-        return File(stream, file.ContentType);   // dosya adı verilmediği için indirmez, tarayıcıda açar
+        return File(stream, file.ContentType);
     }
 
     // ======================= Çöp kutusu =======================
@@ -444,7 +525,6 @@ public class MyFilesController : Controller
         if (file is null)
             return NotFound();
 
-        // Klasörü sonradan silinmişse dosya ana dizine geri döner
         if (file.FolderId is int fid && !await _uow.Folders.AnyAsync(f => f.Id == fid))
             file.FolderId = null;
 
@@ -469,9 +549,9 @@ public class MyFilesController : Controller
         var storedName = file.StoredName;
         var originalName = file.OriginalName;
 
-        _uow.Files.Remove(file);                 // paylaşım kayıtları veritabanında cascade ile silinir
+        _uow.Files.Remove(file);
         await _uow.SaveChangesAsync();
-        _storage.Delete(storedName);             // diskteki dosya da silinir
+        _storage.Delete(storedName);
         await _logger.LogAsync(ActivityActions.FilePurged, nameof(StoredFile), null, originalName);
 
         TempData["Success"] = $"“{originalName}” kalıcı olarak silindi.";
@@ -548,7 +628,7 @@ public class MyFilesController : Controller
             if (day.Date < DateTime.Today)
                 ModelState.AddModelError(nameof(input.ExpiresOn), "Bitiş tarihi geçmişte olamaz.");
             else
-                expiresAt = DateTime.SpecifyKind(day.Date.AddDays(1), DateTimeKind.Local).ToUniversalTime();   // seçilen günün sonu
+                expiresAt = DateTime.SpecifyKind(day.Date.AddDays(1), DateTimeKind.Local).ToUniversalTime();
         }
 
         if (!ModelState.IsValid || target is null)
@@ -563,7 +643,6 @@ public class MyFilesController : Controller
             return View(model);
         }
 
-        // Aynı kişiyle zaten paylaşılmışsa yetki ve süre güncellenir
         var existing = await _uow.Permissions.FirstOrDefaultAsync(p => p.StoredFileId == id && p.SharedWithUserId == target.Id);
         if (existing is null)
         {
@@ -629,7 +708,7 @@ public class MyFilesController : Controller
             {
                 Id = p.Id,
                 UserName = p.SharedWithUser.FullName,
-                Email = p.SharedWithUser.Email,
+                Email = p.SharedWithUser.Email ?? string.Empty,
                 AccessLevel = p.AccessLevel,
                 ExpiresAt = p.ExpiresAt,
                 SharedAt = p.CreatedAt
@@ -646,7 +725,7 @@ public class MyFilesController : Controller
         };
     }
 
-    private async Task<List<SelectListItem>> GetCategoryOptionsAsync()
+    private async Task<List<SelectListItem>> GetCategoryOptionsAsync(int? selectedId = null)
     {
         var categories = await _uow.Categories.Query().AsNoTracking()
             .OrderBy(c => c.Name)
@@ -654,14 +733,68 @@ public class MyFilesController : Controller
             .ToListAsync();
 
         return categories
-            .Select(c => new SelectListItem { Value = c.Id.ToString(), Text = c.Name })
+            .Select(c => new SelectListItem { Value = c.Id.ToString(), Text = c.Name, Selected = c.Id == selectedId })
             .ToList();
+    }
+
+    private async Task<List<SelectListItem>> GetFolderOptionsAsync(int userId, int? selectedFolderId = null)
+    {
+        var all = await _uow.Folders.Query().AsNoTracking()
+            .Where(f => f.OwnerId == userId)
+            .Select(f => new { f.Id, f.Name, f.ParentFolderId })
+            .ToListAsync();
+
+        var map = all.ToDictionary(f => f.Id);
+
+        string PathOf(int id)
+        {
+            var parts = new List<string>();
+            var cursor = id;
+            for (var i = 0; i < 30 && map.TryGetValue(cursor, out var node); i++)
+            {
+                parts.Insert(0, node.Name);
+                if (node.ParentFolderId is not int parent) break;
+                cursor = parent;
+            }
+            return string.Join(" / ", parts);
+        }
+
+        return all
+            .Select(f => new SelectListItem
+            {
+                Value = f.Id.ToString(),
+                Text = PathOf(f.Id),
+                Selected = f.Id == selectedFolderId
+            })
+            .OrderBy(x => x.Text)
+            .ToList();
+    }
+
+    private async Task<string> BuildFolderPathAsync(int? folderId, int userId)
+    {
+        if (folderId is not int fid)
+            return "Ana dizin";
+
+        var parts = new List<string>();
+        int? cursor = fid;
+        for (var i = 0; i < 30 && cursor is int currentId; i++)
+        {
+            var folder = await _uow.Folders.Query().AsNoTracking()
+                .Where(f => f.Id == currentId && f.OwnerId == userId)
+                .Select(f => new { f.Name, f.ParentFolderId })
+                .FirstOrDefaultAsync();
+
+            if (folder is null) break;
+            parts.Insert(0, folder.Name);
+            cursor = folder.ParentFolderId;
+        }
+
+        return parts.Count == 0 ? "Ana dizin" : "Ana dizin / " + string.Join(" / ", parts);
     }
 
     private static bool IsValidFolderName(string? name)
         => !string.IsNullOrEmpty(name) && name.Length <= 150 && name.IndexOfAny(new[] { '/', '\\' }) < 0;
 
-    /// <summary>Kategori seçilmediğinde dosya türüne göre varsayılan kategori adı.</summary>
     private static string GuessCategoryName(string contentType)
     {
         var type = contentType.ToLowerInvariant();

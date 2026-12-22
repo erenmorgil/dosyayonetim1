@@ -1,4 +1,6 @@
 using System.ComponentModel.DataAnnotations;
+using DosyaYonetimPortali.Helpers;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace DosyaYonetimPortali.ViewModels;
 
@@ -11,11 +13,16 @@ public class ProfileViewModel
 
     // Aşağıdakiler yalnızca gösterim içindir (formdan gelmez).
     public string Email { get; set; } = string.Empty;
-    public string RoleName { get; set; } = string.Empty;
+    public List<string> Roles { get; set; } = new();
     public DateTime CreatedAt { get; set; }
     public DateTime? LastLoginAt { get; set; }
     public long UsedBytes { get; set; }
     public long QuotaBytes { get; set; }
+    public int FileCount { get; set; }
+    public int FolderCount { get; set; }
+    public int SharedByMeCount { get; set; }
+    public int SharedWithMeCount { get; set; }
+    public List<CategoryStatViewModel> CategoryStats { get; set; } = new();
 
     public int UsagePercent => QuotaBytes <= 0 ? 0 : (int)Math.Min(100, UsedBytes * 100 / QuotaBytes);
 }
@@ -39,4 +46,12 @@ public class ChangePasswordViewModel
     [Compare(nameof(NewPassword), ErrorMessage = "Şifreler eşleşmiyor.")]
     [DataType(DataType.Password)]
     public string ConfirmPassword { get; set; } = string.Empty;
+}
+
+public class UserActivityViewModel
+{
+    public PagedResult<ActivityLogItemViewModel> Result { get; set; } = new();
+    public string? Query { get; set; }
+    public string? ActionType { get; set; }
+    public List<SelectListItem> ActionTypes { get; set; } = new();
 }

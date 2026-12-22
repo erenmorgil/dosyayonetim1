@@ -6,15 +6,23 @@
 <div class="page-head">
     <div>
         <h1 class="page-title">Genel bakış</h1>
-        <p class="page-sub">Kullanıcı, dosya ve depolama durumu. Son yenileme: <span id="refreshedAt">sayfa açıldığında</span></p>
+        <p class="page-sub">
+            SignalR ile anlık güncellenir. Son güncelleme:
+            <span id="refreshedAt">sayfa açıldığında</span>
+        </p>
     </div>
-    <button type="button" id="btnRefresh" class="btn btn-outline-primary btn-sm">
-        <i class="bi bi-arrow-clockwise"></i> Yenile
-    </button>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary btn-sm" asp-controller="Roles" asp-action="Index">
+            <i class="bi bi-shield-lock"></i> Roller (<span id="statRoles">@Model.TotalRoles</span>)
+        </a>
+        <button type="button" id="btnRefresh" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-arrow-clockwise"></i> Şimdi yenile
+        </button>
+    </div>
 </div>
 
 <section class="folder mb-4">
-    <h2 class="folder-tab">Sistem özeti</h2>
+    <h2 class="folder-tab">Canlı sistem özeti</h2>
     <div class="folder-body">
         <div class="kpi-grid">
             <div class="kpi">
@@ -35,7 +43,7 @@
             <div class="kpi">
                 <div class="kpi-label">Bugün yüklenen</div>
                 <div class="kpi-value" id="statToday">@Model.TodayUploads</div>
-                <div class="kpi-note">yeni dosya</div>
+                <div class="kpi-note"><span id="statOnlineAdmins">@Model.OnlineAdminsCount</span> çevrimiçi yönetici</div>
             </div>
         </div>
     </div>
@@ -44,14 +52,15 @@
 <div class="row g-4">
     <div class="col-xl-8">
         <section class="folder">
-            <h2 class="folder-tab">Son etkinlikler</h2>
+            <h2 class="folder-tab">
+                <i class="bi bi-activity text-success me-1"></i> Canlı etkinlik akışı
+            </h2>
             <div class="folder-body">
-                @if (Model.RecentActivities.Count == 0)
-                {
-                    <p class="empty-state">Henüz etkinlik yok. Kullanıcılar giriş yaptıkça veya dosya işlemleri yaptıkça burada listelenir.</p>
-                }
-                else
-                {
+                <p class="empty-state @(Model.RecentActivities.Count > 0 ? "d-none" : "")" id="recentActivitiesEmpty">
+                    Henüz etkinlik yok. Kullanıcılar giriş yaptıkça veya dosya işlemleri yaptıkça anlık olarak burada görünür.
+                </p>
+
+                <div class="@(Model.RecentActivities.Count == 0 ? "d-none" : "")" id="recentActivitiesWrap">
                     <div class="table-responsive">
                         <table class="table align-middle">
                             <thead>
@@ -62,7 +71,7 @@
                                     <th scope="col">Ayrıntı</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody id="recentActivitiesBody">
                                 @foreach (var item in Model.RecentActivities)
                                 {
                                     <tr>
@@ -78,15 +87,15 @@
                     <div class="pager justify-content-end">
                         <a asp-controller="Logs" asp-action="Index">Tüm etkinlikleri gör</a>
                     </div>
-                }
+                </div>
             </div>
         </section>
     </div>
 
     <div class="col-xl-4">
-        <section class="folder">
+        <section class="folder mb-4">
             <h2 class="folder-tab">Kategorilere göre depolama</h2>
-            <div class="folder-body">
+            <div class="folder-body" id="categoryStatsHost">
                 @if (Model.CategoryStats.Count == 0)
                 {
                     <p class="empty-state">Henüz kategori veya dosya yok.</p>
@@ -108,6 +117,23 @@
                 }
             </div>
         </section>
+
+        <section class="folder">
+            <h2 class="folder-tab"><i class="bi bi-broadcast me-1"></i> Yönetici canlı duyuru</h2>
+            <div class="folder-body p-3">
+                <p class="small text-body-secondary mb-2">
+                    Panelde çevrimiçi olan tüm yöneticilere SignalR üzerinden anlık not iletin.
+                </p>
+                <form id="announcementForm" class="d-flex gap-2 mb-3">
+                    <input type="text" id="announcementInput" class="form-control form-control-sm"
+                           maxlength="240" placeholder="Kısa bir not yazın..." aria-label="Canlı duyuru metni" required />
+                    <button type="submit" class="btn btn-primary btn-sm text-nowrap">Gönder</button>
+                </form>
+                <div id="announcementFeed" class="announcement-feed">
+                    <div class="small text-body-secondary js-announcement-empty">Bu oturumda henüz canlı not gönderilmedi.</div>
+                </div>
+            </div>
+        </section>
     </div>
 </div>
 
@@ -116,36 +142,54 @@
         $(function () {
             var statsUrl = '@Url.Action("Stats", "Dashboard", new { area = "Admin" })';
 
-            // AJAX: sayfayı yenilemeden istatistikleri sunucudan (JSON) alır ve kartları günceller.
-            function loadStats() {
+            function refreshNow() {
                 var $btn = $('#btnRefresh');
                 $btn.prop('disabled', true).find('i').addClass('spin');
 
-                $.ajax({
-                    url: statsUrl,
-                    type: 'GET',
-                    dataType: 'json',
-                    cache: false
-                })
-                .done(function (data) {
-                    $('#statUsers').text(data.totalUsers);
-                    $('#statActiveUsers').text(data.activeUsers);
-                    $('#statFiles').text(data.totalFiles);
-                    $('#statCategories').text(data.totalCategories);
-                    $('#statSize').text(data.totalSize);
-                    $('#statToday').text(data.todayUploads);
-                    $('#refreshedAt').text(data.refreshedAt);
-                })
-                .fail(function () {
-                    $('#refreshedAt').text('güncellenemedi (oturumunuz sona ermiş olabilir)');
-                })
-                .always(function () {
-                    $btn.prop('disabled', false).find('i').removeClass('spin');
-                });
+                if (window.AdminLive && window.AdminLive.isConnected()) {
+                    window.AdminLive.requestStats()
+                        .catch(function () { fallbackAjax(); })
+                        .finally(function () {
+                            $btn.prop('disabled', false).find('i').removeClass('spin');
+                        });
+                    return;
+                }
+
+                fallbackAjax();
+
+                function fallbackAjax() {
+                    $.ajax({ url: statsUrl, type: 'GET', dataType: 'json', cache: false })
+                        .done(function (data) {
+                            if (window.AdminLive && window.AdminLive.applyStats) {
+                                window.AdminLive.applyStats(data);
+                            }
+                        })
+                        .fail(function () {
+                            $('#refreshedAt').text('güncellenemedi (oturumunuz sona ermiş olabilir)');
+                        })
+                        .always(function () {
+                            $btn.prop('disabled', false).find('i').removeClass('spin');
+                        });
+                }
             }
 
-            $('#btnRefresh').on('click', loadStats);
-            setInterval(loadStats, 30000);   // 30 saniyede bir kendiliğinden yenilenir
+            $('#btnRefresh').on('click', refreshNow);
+
+            $('#announcementForm').on('submit', function (e) {
+                e.preventDefault();
+                var $input = $('#announcementInput');
+                var text = ($input.val() || '').toString().trim();
+                if (!text) { return; }
+
+                if (!window.AdminLive || !window.AdminLive.isConnected()) {
+                    App.toast('SignalR bağlantısı henüz kurulmadı.', 'danger');
+                    return;
+                }
+
+                window.AdminLive.sendAnnouncement(text)
+                    .then(function () { $input.val(''); })
+                    .catch(function () { App.toast('Duyuru gönderilemedi.', 'danger'); });
+            });
         });
     </script>
 }

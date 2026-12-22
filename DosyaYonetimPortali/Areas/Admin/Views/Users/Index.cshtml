@@ -62,7 +62,21 @@
                                     <div class="fw-semibold">@u.FullName</div>
                                     <div class="small text-body-secondary">@u.Email</div>
                                 </td>
-                                <td><span class="chip">@RoleNames.Display(u.RoleName)</span></td>
+                                <td>
+                                    @if (u.Roles.Count == 0)
+                                    {
+                                        <span class="text-body-secondary small">-</span>
+                                    }
+                                    else
+                                    {
+                                        <div class="d-flex flex-wrap gap-1">
+                                            @foreach (var roleName in u.Roles)
+                                            {
+                                                <span class="chip @(roleName == RoleNames.Admin ? "chip-info" : "")">@RoleNames.Display(roleName)</span>
+                                            }
+                                        </div>
+                                    }
+                                </td>
                                 <td>
                                     <span class="chip js-status @(u.IsActive ? "chip-ok" : "chip-warn")">@(u.IsActive ? "Aktif" : "Pasif")</span>
                                 </td>

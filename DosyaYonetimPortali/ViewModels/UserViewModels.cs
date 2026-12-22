@@ -4,12 +4,19 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace DosyaYonetimPortali.ViewModels;
 
+public class RoleOptionViewModel
+{
+    public string Name { get; set; } = string.Empty;
+    public string DisplayName => RoleNames.Display(Name);
+    public string? Description { get; set; }
+}
+
 public class UserListItemViewModel
 {
     public int Id { get; set; }
     public string FullName { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
-    public string RoleName { get; set; } = string.Empty;
+    public List<string> Roles { get; set; } = new();
     public bool IsActive { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? LastLoginAt { get; set; }
@@ -29,7 +36,7 @@ public class UserListViewModel
     public List<SelectListItem> Roles { get; set; } = new();
 }
 
-/// <summary>Yönetici panelinde kullanıcı ekleme ve düzenleme formu.</summary>
+/// <summary>Yönetici panelinde kullanıcı ekleme ve düzenleme formu (çoklu Identity rol seçimi destekler).</summary>
 public class UserFormViewModel
 {
     public int Id { get; set; }
@@ -52,9 +59,8 @@ public class UserFormViewModel
     [RegularExpression(@"^(?=.*[A-Za-z])(?=.*\d).+$", ErrorMessage = "Şifre en az bir harf ve bir rakam içermelidir.")]
     public string? Password { get; set; }
 
-    [Display(Name = "Rol")]
-    [Required(ErrorMessage = "Rol seçin.")]
-    public int RoleId { get; set; }
+    [Display(Name = "Roller")]
+    public List<string> SelectedRoles { get; set; } = new();
 
     [Display(Name = "Hesap aktif")]
     public bool IsActive { get; set; } = true;
@@ -63,5 +69,5 @@ public class UserFormViewModel
     [Range(1, 1048576, ErrorMessage = "Kota 1 ile 1.048.576 MB arasında olmalıdır.")]
     public int QuotaMb { get; set; } = 1024;
 
-    public List<SelectListItem> Roles { get; set; } = new();
+    public List<RoleOptionViewModel> AvailableRoles { get; set; } = new();
 }

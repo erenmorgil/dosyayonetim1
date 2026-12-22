@@ -9,7 +9,6 @@ namespace DosyaYonetimPortali.Repositories;
 /// </summary>
 public interface IUnitOfWork
 {
-    IRepository<Role> Roles { get; }
     IUserRepository Users { get; }
     IRepository<Folder> Folders { get; }
     IFileRepository Files { get; }
@@ -28,7 +27,6 @@ public class UnitOfWork : IUnitOfWork
     {
         _context = context;
 
-        Roles = new Repository<Role>(context);
         Users = new UserRepository(context);
         Folders = new Repository<Folder>(context);
         Files = new FileRepository(context);
@@ -37,7 +35,6 @@ public class UnitOfWork : IUnitOfWork
         Logs = new Repository<ActivityLog>(context);
     }
 
-    public IRepository<Role> Roles { get; }
     public IUserRepository Users { get; }
     public IRepository<Folder> Folders { get; }
     public IFileRepository Files { get; }

@@ -1,0 +1,178 @@
+@model UserFileDetailsViewModel
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<div class="container page-wrap">
+    <div class="page-head">
+        <div>
+            <h1 class="page-title">
+                <i class="bi @FileIconHelper.GetIcon(Model.ContentType) me-1"></i> @Model.Name
+            </h1>
+            <p class="page-sub">
+                @Model.FolderPath · @FileSizeHelper.ToReadable(Model.SizeBytes) · @Model.DownloadCount kez indirildi
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-primary btn-sm" asp-action="Download" asp-route-id="@Model.Id">
+                <i class="bi bi-download"></i> İndir
+            </a>
+            <a class="btn btn-outline-primary btn-sm" asp-action="Share" asp-route-id="@Model.Id">
+                <i class="bi bi-share"></i> Paylaş (@Model.Shares.Count)
+            </a>
+            <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-folderId="@Model.FolderId">
+                Dosyalarıma dön
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            @if (Model.CanPreview)
+            {
+                <section class="folder mb-4">
+                    <h2 class="folder-tab">Önizleme</h2>
+                    <div class="folder-body">
+                        <div class="preview-stage">
+                            @if (Model.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+                            {
+                                <img src="@Url.Action("Preview", new { id = Model.Id })" alt="@Model.Name" />
+                            }
+                            else
+                            {
+                                <iframe src="@Url.Action("Preview", new { id = Model.Id })" title="@Model.Name"></iframe>
+                            }
+                        </div>
+                    </div>
+                </section>
+            }
+
+            <section class="folder">
+                <h2 class="folder-tab">Dosya bilgileri</h2>
+                <div class="folder-body">
+                    <dl class="meta-list">
+                        <dt>Dosya adı</dt>
+                        <dd>@Model.Name</dd>
+                        <dt>Konum</dt>
+                        <dd>@Model.FolderPath</dd>
+                        <dt>Kategori</dt>
+                        <dd>@(Model.CategoryName ?? "Kategorisiz")</dd>
+                        <dt>Boyut</dt>
+                        <dd>@FileSizeHelper.ToReadable(Model.SizeBytes) (@Model.SizeBytes.ToString("N0") bayt)</dd>
+                        <dt>İçerik türü</dt>
+                        <dd><code>@Model.ContentType</code></dd>
+                        <dt>Yüklenme tarihi</dt>
+                        <dd>@Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</dd>
+                        <dt>İndirme sayısı</dt>
+                        <dd>@Model.DownloadCount</dd>
+                        <dt>Açıklama</dt>
+                        <dd>@(string.IsNullOrEmpty(Model.Description) ? "-" : Model.Description)</dd>
+                    </dl>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-lg-5">
+            <section class="folder mb-4">
+                <h2 class="folder-tab">Düzenle ve taşı</h2>
+                <div class="folder-body p-4">
+                    <form asp-action="EditFile" method="post">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="folderId" value="@Model.FolderId" />
+                        <input type="hidden" name="returnTo" value="details" />
+
+                        <div class="mb-3">
+                            <label class="form-label" for="detailName">Dosya adı</label>
+                            <input id="detailName" name="name" value="@Model.Name" class="form-control" maxlength="255" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="detailCategory">Kategori</label>
+                            <select id="detailCategory" name="categoryId" class="form-select">
+                                <option value="">Kategorisiz</option>
+                                @foreach (var cat in Model.Categories)
+                                {
+                                    <option value="@cat.Value" selected="@cat.Selected">@cat.Text</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="detailFolder">Klasör konumu</label>
+                            <select id="detailFolder" name="targetFolderId" class="form-select">
+                                <option value="" selected="@(Model.FolderId == null)">Ana dizin</option>
+                                @foreach (var folder in Model.AllFolders)
+                                {
+                                    <option value="@folder.Value" selected="@folder.Selected">@folder.Text</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="detailDesc">Açıklama</label>
+                            <textarea id="detailDesc" name="description" class="form-control" rows="3" maxlength="500">@Model.Description</textarea>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center">
+                            <button type="submit" class="btn btn-primary btn-sm">Değişiklikleri kaydet</button>
+                        </div>
+                    </form>
+
+                    <hr class="my-3" />
+
+                    <form asp-action="DeleteFile" asp-route-id="@Model.Id" asp-route-folderId="@Model.FolderId" method="post"
+                          onsubmit="return confirm('Bu dosya çöp kutusuna taşınsın mı?');">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                            <i class="bi bi-trash"></i> Çöp kutusuna taşı
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <section class="folder">
+                <h2 class="folder-tab">Erişimi olan üyeler (@Model.Shares.Count)</h2>
+                <div class="folder-body">
+                    @if (Model.Shares.Count == 0)
+                    {
+                        <p class="empty-state">
+                            Bu dosya henüz kimseyle paylaşılmadı.
+                            <a asp-action="Share" asp-route-id="@Model.Id" class="d-block mt-2">Paylaşım ekle →</a>
+                        </p>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table align-middle">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Üye</th>
+                                        <th scope="col">Yetki</th>
+                                        <th scope="col">Bitiş</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var s in Model.Shares)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="fw-semibold">@s.UserName</div>
+                                                <div class="small text-body-secondary">@s.Email</div>
+                                            </td>
+                                            <td><span class="chip">@s.AccessLevel.ToText()</span></td>
+                                            <td class="text-nowrap text-body-secondary">
+                                                @(s.ExpiresAt?.ToLocalTime().ToString("dd.MM.yyyy") ?? "Süresiz")
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="pager justify-content-end">
+                            <a asp-action="Share" asp-route-id="@Model.Id">Paylaşımları yönet →</a>
+                        </div>
+                    }
+                </div>
+            </section>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,118 @@
+@model RoleUsersViewModel
+@{
+    ViewData["Title"] = $"Rol üyeleri - {Model.RoleDisplayName}";
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">@Model.RoleDisplayName rolü üyeleri</h1>
+        <p class="page-sub">
+            @(Model.RoleDescription ?? "Bu role sahip olacak kullanıcıları işaretleyin.")
+            Yetki değişikliği bir sonraki istekte otomatik uygulanır.
+        </p>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" asp-action="Index">Rollere dön</a>
+</div>
+
+<section class="folder">
+    <h2 class="folder-tab">Kullanıcı ataması (@Model.Users.Count(u => u.IsAssigned) / @Model.Users.Count seçili)</h2>
+    <div class="folder-body">
+        <div class="filter-bar">
+            <input type="search" id="roleUserFilter" class="form-control form-control-sm"
+                   placeholder="Ad veya e-posta ile hızlı filtrele..." aria-label="Kullanıcı filtrele" />
+            <span class="small text-body-secondary ms-auto" id="selectedCountBadge">
+                @Model.Users.Count(u => u.IsAssigned) kullanıcı seçili
+            </span>
+        </div>
+
+        <form asp-action="ManageUsers" asp-route-id="@Model.RoleId" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger m-3 py-2" role="alert"></div>
+
+            @if (Model.Users.Count == 0)
+            {
+                <p class="empty-state">Sistemde kayıtlı kullanıcı bulunamadı.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle" id="roleUsersTable">
+                        <thead>
+                            <tr>
+                                <th scope="col" style="width: 3rem;">Seç</th>
+                                <th scope="col">Kullanıcı</th>
+                                <th scope="col">Durum</th>
+                                <th scope="col" class="text-end">Mevcut</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var u in Model.Users)
+                            {
+                                var checkId = $"user_{u.UserId}";
+                                <tr data-search="@($"{u.FullName} {u.Email}".ToLowerInvariant())">
+                                    <td>
+                                        <input type="checkbox" class="form-check-input js-role-user-cb"
+                                               id="@checkId" name="selectedUserIds" value="@u.UserId"
+                                               checked="@u.IsAssigned" />
+                                    </td>
+                                    <td>
+                                        <label class="d-block mb-0 cursor-pointer" for="@checkId">
+                                            <span class="fw-semibold d-block">@u.FullName</span>
+                                            <span class="small text-body-secondary">@u.Email</span>
+                                        </label>
+                                    </td>
+                                    <td>
+                                        <span class="chip @(u.IsActive ? "chip-ok" : "chip-warn")">
+                                            @(u.IsActive ? "Aktif" : "Pasif")
+                                        </span>
+                                    </td>
+                                    <td class="text-end">
+                                        @if (u.IsAssigned)
+                                        {
+                                            <span class="chip chip-info">Bu rolde</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-body-secondary small">-</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="p-3 border-top d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="bi bi-check2-circle"></i> Yetkileri kaydet
+                    </button>
+                    <a class="btn btn-outline-secondary btn-sm" asp-action="Index">Vazgeç</a>
+                </div>
+            }
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        (function () {
+            var $filter = $('#roleUserFilter');
+            var $rows = $('#roleUsersTable tbody tr');
+            var $badge = $('#selectedCountBadge');
+
+            function updateCount() {
+                var count = $('.js-role-user-cb:checked').length;
+                $badge.text(count + ' kullanıcı seçili');
+            }
+
+            $filter.on('input', function () {
+                var q = ($(this).val() || '').toString().trim().toLowerCase();
+                $rows.each(function () {
+                    var hay = $(this).attr('data-search') || '';
+                    $(this).toggle(!q || hay.indexOf(q) !== -1);
+                });
+            });
+
+            $(document).on('change', '.js-role-user-cb', updateCount);
+        })();
+    </script>
+}

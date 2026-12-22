@@ -1,39 +1,49 @@
 using DosyaYonetimPortali.Helpers;
 using DosyaYonetimPortali.Models;
+using Microsoft.AspNetCore.Identity;
 
 namespace DosyaYonetimPortali.Data;
 
-/// <summary>İlk çalıştırmada gerekli başlangıç verisini ekler (roller, yönetici hesabı, kategoriler).</summary>
+/// <summary>
+/// İlk çalıştırmada ASP.NET Core Identity rollerini, başlangıç yönetici hesabını ve
+/// varsayılan dosya kategorilerini oluşturur.
+/// </summary>
 public static class DbSeeder
 {
-    public static void Seed(AppDbContext db, IConfiguration config, bool seedDemoData)
+    public static async Task SeedAsync(IServiceProvider services, IConfiguration config, bool seedDemoData)
     {
-        // 1) Roller
-        if (!db.Roles.Any())
-        {
-            db.Roles.AddRange(
-                new Role { Name = RoleNames.Admin, Description = "Sistemin tamamını yönetir." },
-                new Role { Name = RoleNames.User, Description = "Standart üye." });
-            db.SaveChanges();
-        }
+        var db = services.GetRequiredService<AppDbContext>();
+        var roleManager = services.GetRequiredService<RoleManager<AppRole>>();
+        var userManager = services.GetRequiredService<UserManager<AppUser>>();
+
+        // 1) Yerleşik sistem rolleri
+        await EnsureRoleAsync(roleManager, RoleNames.Admin, "Sistemin tamamını, kullanıcıları ve yetkileri yönetir.");
+        await EnsureRoleAsync(roleManager, RoleNames.User, "Dosya yükleme, klasörleme ve paylaşım yapabilen standart üye.");
 
         // 2) İlk yönetici hesabı (e-posta ve şifre appsettings.json > Seed bölümünden okunur)
         var adminEmail = (config["Seed:AdminEmail"] ?? "admin@portal.local").Trim().ToLowerInvariant();
+        var adminPassword = config["Seed:AdminPassword"] ?? "Admin123!";
 
-        if (!db.Users.Any(u => u.Email == adminEmail))
+        var admin = await userManager.FindByEmailAsync(adminEmail);
+        if (admin is null)
         {
-            var adminRole = db.Roles.First(r => r.Name == RoleNames.Admin);
-
-            db.Users.Add(new AppUser
+            admin = new AppUser
             {
                 FullName = "Sistem Yöneticisi",
+                UserName = adminEmail,
                 Email = adminEmail,
-                PasswordHash = PasswordHelper.Hash(config["Seed:AdminPassword"] ?? "Admin123!"),
-                RoleId = adminRole.Id,
+                EmailConfirmed = true,
+                IsActive = true,
                 StorageQuotaBytes = 10L * 1024 * 1024 * 1024
-            });
-            db.SaveChanges();
+            };
+
+            var result = await userManager.CreateAsync(admin, adminPassword);
+            if (!result.Succeeded)
+                throw new InvalidOperationException("Başlangıç yönetici hesabı oluşturulamadı: " + string.Join("; ", result.Errors.Select(e => e.Description)));
         }
+
+        if (!await userManager.IsInRoleAsync(admin, RoleNames.Admin))
+            await userManager.AddToRoleAsync(admin, RoleNames.Admin);
 
         // 3) Varsayılan dosya kategorileri
         if (!db.Categories.Any())
@@ -45,22 +55,39 @@ public static class DbSeeder
                 new FileCategory { Name = "Ses kayıtları", Description = "Müzik ve ses dosyaları" },
                 new FileCategory { Name = "Arşivler", Description = "ZIP, RAR ve benzeri sıkıştırılmış dosyalar" },
                 new FileCategory { Name = "Diğer", Description = "Başka bir kategoriye girmeyen dosyalar" });
-            db.SaveChanges();
+            await db.SaveChangesAsync();
         }
 
         // 4) Yalnızca geliştirme ortamında: paylaşımı denemek için örnek üye
-        if (seedDemoData && !db.Users.Any(u => u.Email == "demo@portal.local"))
+        if (seedDemoData)
         {
-            var userRole = db.Roles.First(r => r.Name == RoleNames.User);
-
-            db.Users.Add(new AppUser
+            const string demoEmail = "demo@portal.local";
+            var demo = await userManager.FindByEmailAsync(demoEmail);
+            if (demo is null)
             {
-                FullName = "Demo Kullanıcı",
-                Email = "demo@portal.local",
-                PasswordHash = PasswordHelper.Hash("Demo1234!"),
-                RoleId = userRole.Id
-            });
-            db.SaveChanges();
+                demo = new AppUser
+                {
+                    FullName = "Demo Kullanıcı",
+                    UserName = demoEmail,
+                    Email = demoEmail,
+                    EmailConfirmed = true,
+                    IsActive = true
+                };
+
+                var result = await userManager.CreateAsync(demo, "Demo1234!");
+                if (result.Succeeded)
+                    await userManager.AddToRoleAsync(demo, RoleNames.User);
+            }
+        }
+    }
+
+    private static async Task EnsureRoleAsync(RoleManager<AppRole> roleManager, string name, string description)
+    {
+        if (!await roleManager.RoleExistsAsync(name))
+        {
+            var result = await roleManager.CreateAsync(new AppRole(name, description));
+            if (!result.Succeeded)
+                throw new InvalidOperationException($"'{name}' rolü oluşturulamadı: " + string.Join("; ", result.Errors.Select(e => e.Description)));
         }
     }
 }

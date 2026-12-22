@@ -1,0 +1,99 @@
+@model List<RoleListItemViewModel>
+@{
+    ViewData["Title"] = "Roller ve yetkiler";
+}
+
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Roller ve yetkiler</h1>
+        <p class="page-sub">ASP.NET Core Identity rollerini oluşturun, düzenleyin ve kullanıcılara yetki atayın. Yerleşik sistem rolleri korunur.</p>
+    </div>
+    <a class="btn btn-primary btn-sm" asp-action="Create"><i class="bi bi-shield-plus"></i> Yeni rol</a>
+</div>
+
+<section class="folder">
+    <h2 class="folder-tab">Tanımlı roller (@Model.Count)</h2>
+    <div class="folder-body">
+        @if (Model.Count == 0)
+        {
+            <p class="empty-state">Henüz tanımlı rol yok.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle" id="roleTable">
+                    <thead>
+                        <tr>
+                            <th scope="col">Rol</th>
+                            <th scope="col">Kod adı</th>
+                            <th scope="col">Açıklama</th>
+                            <th scope="col">Üye sayısı</th>
+                            <th scope="col">Oluşturulma</th>
+                            <th scope="col" class="text-end">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="fw-semibold">@r.DisplayName</span>
+                                        @if (r.IsSystemRole)
+                                        {
+                                            <span class="chip chip-info" title="Yerleşik sistem rolü silinemez"><i class="bi bi-lock-fill"></i> Sistem</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td><code>@r.Name</code></td>
+                                <td class="text-body-secondary">@(r.Description ?? "-")</td>
+                                <td>
+                                    <a class="chip text-decoration-none" asp-controller="Users" asp-action="Index" asp-route-roleId="@r.Id"
+                                       title="Bu roldeki kullanıcıları listele">
+                                        <i class="bi bi-people"></i> @r.UserCount üye
+                                    </a>
+                                </td>
+                                <td class="text-nowrap text-body-secondary">@r.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy")</td>
+                                <td class="text-end text-nowrap">
+                                    <a class="btn btn-sm btn-outline-primary" asp-action="ManageUsers" asp-route-id="@r.Id">
+                                        <i class="bi bi-person-check"></i> Üyeler
+                                    </a>
+                                    <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@r.Id">Düzenle</a>
+                                    @if (!r.IsSystemRole)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-outline-danger js-delete-role"
+                                                data-url="@Url.Action("Delete", new { id = r.Id })" data-name="@r.Name">
+                                            Sil
+                                        </button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        // AJAX: özel rolü sayfayı yenilemeden siler. Sistem rolü veya üyesi olan rol silinemez.
+        $(document).on('click', '.js-delete-role', function () {
+            var $btn = $(this);
+            if (!confirm('“' + $btn.attr('data-name') + '” rolü silinsin mi?')) { return; }
+
+            $btn.prop('disabled', true);
+
+            App.post($btn.data('url'))
+                .done(function (res) {
+                    $btn.closest('tr').remove();
+                    App.toast(res.message, 'success');
+                })
+                .fail(function (xhr) {
+                    App.toast(App.errorMessage(xhr), 'danger');
+                    $btn.prop('disabled', false);
+                });
+        });
+    </script>
+}

@@ -1,12 +1,19 @@
 @model LogListViewModel
 @{
     ViewData["Title"] = "Etkinlik günlüğü";
+    var isLiveStream = Model.Result.Page == 1 && string.IsNullOrEmpty(Model.Query) && string.IsNullOrEmpty(Model.ActionType);
 }
 
 <div class="page-head">
     <div>
         <h1 class="page-title">Etkinlik günlüğü</h1>
-        <p class="page-sub">Kimin, ne zaman, hangi işlemi yaptığının kaydı. Kayıtlar değiştirilemez ve silinemez.</p>
+        <p class="page-sub">
+            Kimin, ne zaman, hangi işlemi yaptığının kaydı. Kayıtlar değiştirilemez ve silinemez.
+            @if (isLiveStream)
+            {
+                <span class="chip chip-ok ms-1"><i class="bi bi-broadcast"></i> Canlı akış açık</span>
+            }
+        </p>
     </div>
 </div>
 
@@ -45,7 +52,7 @@
                             <th scope="col">IP adresi</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody id="adminLogsBody" data-live="@(isLiveStream ? "true" : "false")">
                         @foreach (var item in Model.Result.Items)
                         {
                             <tr>
